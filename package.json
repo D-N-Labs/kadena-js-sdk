@@ -1,0 +1,30 @@
+{
+  "name": "@d-n-labs/kadena-js-sdk-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "",
+  "license": "",
+  "maintainers": [
+    "Dn-labs"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "check-types": "turbo run check-types",
+    "dev": "turbo run dev",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint -- --fix",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "prettier": "3.8.3",
+    "prettier-plugin-organize-imports": "4.3.0",
+    "prettier-plugin-packagejson": "3.0.2",
+    "turbo": "2.9.7",
+    "typescript": "6.0.3"
+  },
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=22"
+  }
+}

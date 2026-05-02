@@ -1,0 +1,15 @@
+{
+  "name": "@dn-labs-dev/oxlint-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "*.json"
+  ],
+  "devDependencies": {
+    "oxlint": "1.77.0"
+  },
+  "peerDependencies": {
+    "oxlint": "1.77.0"
+  }
+}
