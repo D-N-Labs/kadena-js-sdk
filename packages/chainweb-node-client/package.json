@@ -1,0 +1,62 @@
+{
+  "name": "@dn-labs/chainweb-node-client",
+  "version": "0.0.0",
+  "description": "",
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./react": {
+      "types": "./dist/react.d.mts",
+      "import": "./dist/react.mjs",
+      "require": "./dist/react.cjs"
+    },
+    "./vue": {
+      "types": "./src/vue/index.ts",
+      "import": "./dist/vue.mjs",
+      "require": "./dist/vue.cjs"
+    },
+    "./node": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "openapi-ts && tsdown",
+    "dev": "openapi-ts && tsdown --watch",
+    "lint": "oxlint ."
+  },
+  "devDependencies": {
+    "@dn-labs-dev/oxlint-config": "workspace:*",
+    "@dn-labs-dev/typescript-config": "workspace:*",
+    "@hey-api/openapi-ts": "0.99.0",
+    "oxlint": "1.77.0",
+    "tsdown": "0.22.14"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "@tanstack/vue-query": "^5.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "vue": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "@tanstack/vue-query": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  }
+}
