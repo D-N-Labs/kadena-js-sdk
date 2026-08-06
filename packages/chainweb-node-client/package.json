@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "description": "",
   "keywords": [],
-  "author": "",
+  "license": "Apache-2.0",
+  "author": "DΞN Labs",
   "type": "module",
   "exports": {
     ".": {

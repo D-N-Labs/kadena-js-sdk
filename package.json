@@ -1,9 +1,10 @@
 {
-  "name": "@d-n-labs/kadena-js-sdk-monorepo",
+  "name": "@dn-labs/kadena-js-sdk-monorepo",
   "version": "1.0.0",
   "private": true,
   "description": "",
-  "license": "",
+  "license": "Apache-2.0",
+  "author": "DΞN Labs",
   "maintainers": [
     "Dn-labs"
   ],
