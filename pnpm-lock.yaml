@@ -55,6 +55,37 @@ importers:
         specifier: 0.22.14
         version: 0.22.14(@volar/typescript@2.4.28)(typescript@6.0.3)
 
+  packages/chainweb-pact-client:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: ^5.0.0
+        version: 5.101.4(react@19.2.8)
+      '@tanstack/vue-query':
+        specifier: ^5.0.0
+        version: 5.101.4(vue@3.5.41(typescript@6.0.3))
+      react:
+        specifier: ^18.0.0 || ^19.0.0
+        version: 19.2.8
+      vue:
+        specifier: ^3.0.0
+        version: 3.5.41(typescript@6.0.3)
+    devDependencies:
+      '@dn-labs-dev/oxlint-config':
+        specifier: workspace:*
+        version: link:../../tooling/oxlint-config
+      '@dn-labs-dev/typescript-config':
+        specifier: workspace:*
+        version: link:../../tooling/typescript-config
+      '@hey-api/openapi-ts':
+        specifier: 0.99.0
+        version: 0.99.0(magicast@0.5.2)(typescript@6.0.3)
+      oxlint:
+        specifier: 1.77.0
+        version: 1.77.0
+      tsdown:
+        specifier: 0.22.14
+        version: 0.22.14(@volar/typescript@2.4.28)(typescript@6.0.3)
+
   tooling/oxlint-config:
     devDependencies:
       oxlint:
