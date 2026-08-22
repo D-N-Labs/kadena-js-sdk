@@ -30,8 +30,8 @@
   },
   "scripts": {
     "build": "openapi-ts && tsdown",
-    "check-types": "tsc -b --noEmit",
-    "dev": "openapi-ts && tsdown --watch",
+    "check-types": "pnpm run build && tsc -b --noEmit",
+    "dev": "tsdown --watch",
     "lint": "oxlint ."
   },
   "devDependencies": {
