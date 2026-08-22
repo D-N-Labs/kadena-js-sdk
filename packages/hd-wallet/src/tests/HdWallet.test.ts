@@ -236,7 +236,7 @@ describe('HD Wallet', () => {
       wallet.getAccount(0, 'unknown-scheme' as unknown as CoinType),
     ).toThrow(
       'No Scheme registered for identifier "unknown-scheme". ' +
-        'Registered schemes: kadena-slip10',
+        'Registered schemes: kadena-slip10, kadena-chainweaver',
     );
   });
 

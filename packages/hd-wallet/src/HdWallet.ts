@@ -14,7 +14,7 @@ import {
 } from '@dn-labs/kadena-utils/crypto';
 import { mnemonicToSeed, validateMnemonic } from '@scure/bip39';
 import { wordlist as englishWordlist } from '@scure/bip39/wordlists/english';
-import { KadenaSlip10Scheme } from './schemes';
+import { KadenaChainweaverScheme, KadenaSlip10Scheme } from './schemes';
 
 export interface HDWalletCreateOptions {
   readonly password?: string;
@@ -28,7 +28,10 @@ export interface HDWalletDerivationOptions {
   readonly pathParams?: IPathParams;
 }
 
-const createDefaultSchemes = (): IScheme[] => [new KadenaSlip10Scheme()];
+const createDefaultSchemes = (): IScheme[] => [
+  new KadenaSlip10Scheme(),
+  new KadenaChainweaverScheme(),
+];
 
 export class HDWallet {
   readonly #seed: Uint8Array;
