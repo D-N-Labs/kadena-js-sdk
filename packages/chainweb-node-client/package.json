@@ -18,7 +18,7 @@
       "require": "./dist/react.cjs"
     },
     "./vue": {
-      "types": "./src/vue/index.ts",
+      "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs",
       "require": "./dist/vue.cjs"
     },
@@ -30,13 +30,14 @@
   },
   "scripts": {
     "build": "openapi-ts && tsdown",
+    "check-types": "tsc -b --noEmit",
     "dev": "openapi-ts && tsdown --watch",
     "lint": "oxlint ."
   },
   "devDependencies": {
     "@dn-labs-dev/oxlint-config": "workspace:*",
     "@dn-labs-dev/typescript-config": "workspace:*",
-    "@hey-api/openapi-ts": "0.99.0",
+    "@hey-api/openapi-ts": "0.0.0-next-20260819153534",
     "oxlint": "1.77.0",
     "tsdown": "0.22.14"
   },

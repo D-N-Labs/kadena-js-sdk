@@ -1,8 +1,8 @@
 import {
   useMutation,
-  UseMutationResult,
+  type UseMutationResult,
   useQuery,
-  UseQueryResult,
+  type UseQueryResult,
 } from '@tanstack/react-query';
 import type {
   Cut,

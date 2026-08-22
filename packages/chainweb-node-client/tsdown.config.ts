@@ -8,7 +8,9 @@ export default defineConfig([
       types: './.generated/types.gen.ts',
     },
     format: ['esm', 'cjs'],
-    dts: true,
+    dts: {
+      tsconfig: './tsconfig.app.json',
+    },
     clean: true,
     deps: {
       neverBundle: true,
@@ -19,7 +21,9 @@ export default defineConfig([
       vue: './src/vue/index.ts',
     },
     format: ['esm', 'cjs'],
-    dts: false,
+    dts: {
+      tsconfig: './tsconfig.app.json',
+    },
     clean: true,
     deps: {
       neverBundle: true,

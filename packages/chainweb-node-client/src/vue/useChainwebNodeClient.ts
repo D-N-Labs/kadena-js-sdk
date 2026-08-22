@@ -1,4 +1,4 @@
-import { useMutation, useQuery, UseQueryReturnType } from '@tanstack/vue-query';
+import { useMutation, useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 import { computed, type MaybeRefOrGetter, toValue } from 'vue';
 import type {
   Cut,

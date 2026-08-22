@@ -1,10 +1,8 @@
 {
   "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"],
-    "declaration": true,
-    "declarationDir": "dist"
+    "types": ["node"]
   },
-  "include": ["vite.config.ts"],
+  "include": ["tsdown.config.ts", "openapi-ts.config.ts"],
   "exclude": ["dist", "**/tests/**"]
 }
