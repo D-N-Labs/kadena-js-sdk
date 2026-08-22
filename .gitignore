@@ -24,6 +24,7 @@ out/
 build
 dist
 .generated
+*.tsbuildinfo
 
 # Debug
 npm-debug.log*
