@@ -1,37 +1,37 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:best-practices", "mergeConfidence:all-badges"],
-  "dependencyDashboard": false,
-  "semanticCommits": "enabled",
-  "prHourlyLimit": 0,
-  "prConcurrentLimit": 0,
-  "assignees": ["DnLabs-bot"],
-  "reviewers": ["DeanVerjans"],
-  "packageRules": [
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:best-practices", "mergeConfidence:all-badges"],
+  dependencyDashboard: false,
+  semanticCommits: "enabled",
+  prHourlyLimit: 0,
+  prConcurrentLimit: 0,
+  assignees: ["DnLabs-bot"],
+  reviewers: ["DeanVerjans"],
+  packageRules: [
     {
-      "description": "Pin the GitHub Actions to digest",
-      "matchManagers": ["github-actions"],
-      "pinDigests": true
+      description: "Pin the GitHub Actions to digest",
+      matchManagers: ["github-actions"],
+      pinDigests: true,
     },
     {
-      "description": "Group Vitest and coverage packages together",
-      "matchPackagePatterns": ["^vitest", "^@vitest/"],
-      "groupName": "vitest"
+      description: "Group Vitest and coverage packages together",
+      groupName: "vitest",
+      matchPackageNames: ["/^vitest/", "/^@vitest//"],
     },
     {
-      "description": "Group Prettier and Prettier plugins together",
-      "matchPackagePatterns": ["^prettier$", "^prettier-plugin-"],
-      "groupName": "prettier"
+      description: "Group Prettier and Prettier plugins together",
+      groupName: "prettier",
+      matchPackageNames: ["/^prettier$/", "/^prettier-plugin-/"],
     },
     {
-      "description": "Group TanStack packages together",
-      "matchPackagePatterns": ["^@tanstack/"],
-      "groupName": "tanstack"
+      description: "Group TanStack packages together",
+      groupName: "tanstack",
+      matchPackageNames: ["/^@tanstack//"],
     },
     {
-      "description": "Group GitHub Actions together",
-      "matchManagers": ["github-actions"],
-      "groupName": "github-actions"
-    }
-  ]
+      description: "Group GitHub Actions together",
+      matchManagers: ["github-actions"],
+      groupName: "github-actions",
+    },
+  ],
 }
