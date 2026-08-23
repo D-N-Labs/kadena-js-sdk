@@ -31,6 +31,8 @@
   "scripts": {
     "build": "openapi-ts && tsdown",
     "dev": "openapi-ts && tsdown --watch",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
     "lint": "oxlint ."
   },
   "devDependencies": {

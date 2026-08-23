@@ -17,6 +17,13 @@
     "check-types": {
       "dependsOn": ["^check-types"]
     },
+    "format:check": {
+      "inputs": ["$TURBO_DEFAULT$", ".prettierrc*", ".prettierignore"],
+      "outputLogs": "new-only"
+    },
+    "format:write": {
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true
