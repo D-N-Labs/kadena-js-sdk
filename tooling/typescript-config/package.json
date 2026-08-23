@@ -4,5 +4,9 @@
   "private": true,
   "files": [
     "tsconfig.*.json"
-  ]
+  ],
+  "scripts": {
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write ."
+  }
 }

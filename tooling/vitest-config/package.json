@@ -7,6 +7,10 @@
     "./base": "./vitest.base.config.ts",
     "./lib": "./vitest.lib.config.ts"
   },
+  "scripts": {
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write ."
+  },
   "dependencies": {
     "@vitest/coverage-v8": "4.1.10",
     "vitest": "4.1.10"
