@@ -1,10 +1,8 @@
 {
-  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.base.json",
+  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.node.json",
   "compilerOptions": {
-    "types": ["node"],
     "declaration": true,
     "declarationDir": "dist"
   },
-  "include": ["vite.config.ts"],
   "exclude": ["dist", "**/tests/**"]
 }

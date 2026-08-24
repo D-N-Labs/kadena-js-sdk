@@ -1,5 +1,5 @@
 {
-  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.base.json",
+  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.lib.json",
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "declaration": true,
