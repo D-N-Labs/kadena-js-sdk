@@ -1,5 +1,5 @@
-import { HexString } from '@dn-labs/kadena-types/encoding';
-import { IKeyPair } from '@dn-labs/kadena-types/wallet';
+import type { HexString } from '@dn-labs/kadena-types/encoding';
+import type { IKeyPair } from '@dn-labs/kadena-types/wallet';
 import { expect, test } from 'vitest';
 import { toHex } from '../../encoding';
 import { restoreKeyPairFromSecretKey } from '../restoreKeyPair';

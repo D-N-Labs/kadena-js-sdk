@@ -1,4 +1,4 @@
-import { HexString } from '@dn-labs/kadena-types/encoding';
+import type { HexString } from '@dn-labs/kadena-types/encoding';
 import { expect, test } from 'vitest';
 import { concatHex, hexToBin, isHex, toHex } from '../hex';
 

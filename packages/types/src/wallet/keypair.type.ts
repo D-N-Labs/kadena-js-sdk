@@ -1,4 +1,4 @@
-import { HexString } from '../encoding';
+import type { HexString } from '../encoding';
 
 export interface IKeyPair {
   publicKey: HexString;
