@@ -1,6 +1,6 @@
 import type { Base64Url } from '@dn-labs/kadena-types/encoding';
 import { expect, test } from 'vitest';
-import { base64UrlDecodeArr } from '../index';
+import { base64UrlDecodeArr } from '../base64url';
 
 test('takes in base64url string and outputs Uint8Array', (): void => {
   const input = 'zaqnRQ0RYzxTccjtYoBvQsDo5K9mxr4TEF-HIYTi5Jo' as Base64Url;

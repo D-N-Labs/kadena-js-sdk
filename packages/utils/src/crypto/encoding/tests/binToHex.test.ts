@@ -1,6 +1,6 @@
 import { HexString } from '@dn-labs/kadena-types/encoding';
 import { expect, test } from 'vitest';
-import { binToHex } from '../index';
+import { binToHex, toHex } from '../hex';
 
 test('should convert binary object to a hex string', (): void => {
   const uint8 = new Uint8Array([
@@ -11,8 +11,9 @@ test('should convert binary object to a hex string', (): void => {
   ]);
 
   const actual: HexString = binToHex(uint8);
-  const expected =
-    '8693e641ae2bbe9ea802c736f42027b03f86afe63cae315e7169c9c496c17332ba54b224d1924dd98403f5c751abdd10de6cd81b0121800bf7bdbdcfaec7388d';
+  const expected: HexString = toHex(
+    '8693e641ae2bbe9ea802c736f42027b03f86afe63cae315e7169c9c496c17332ba54b224d1924dd98403f5c751abdd10de6cd81b0121800bf7bdbdcfaec7388d',
+  );
 
   expect(expected).toEqual(actual);
 });

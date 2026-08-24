@@ -2,6 +2,7 @@ import { Base64Url } from '@dn-labs/kadena-types/encoding';
 import { SignatureWithHash } from '@dn-labs/kadena-types/signing';
 import { IKeyPair } from '@dn-labs/kadena-types/wallet';
 import { expect, test } from 'vitest';
+import { base64UrlEncode } from '../../encoding';
 import { signHash } from '../sign';
 
 test('Takes in a hash and keypair, outputs an object with "hash", "sig", and "pubKey" in hex format.', (): void => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { uint8ArrayToStr } from '../index';
+import { uint8ArrayToStr } from '../binary';
 
 test('should convert Uint8 array to a string', (): void => {
   const arr = new Uint8Array([
