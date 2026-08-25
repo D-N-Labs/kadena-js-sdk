@@ -19,6 +19,8 @@
     "build": "tsdown",
     "check-types": "tsc --noEmit",
     "dev": "tsdown --watch",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
     "lint": "oxlint .",
     "test": "vitest run",
     "test:watch": "vitest"
