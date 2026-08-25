@@ -1,0 +1,46 @@
+{
+  "name": "@dn-labs/kadena-types",
+  "version": "0.0.0",
+  "description": "",
+  "keywords": [],
+  "license": "Apache-2.0",
+  "author": "DΞN Labs",
+  "type": "module",
+  "exports": {
+    "./encoding": {
+      "types": "./dist/encoding.d.mts",
+      "development": "./src/encoding/index.ts",
+      "import": "./dist/encoding.mjs",
+      "require": "./dist/encoding.cjs",
+      "default": "./dist/encoding.mjs"
+    },
+    "./signing": {
+      "types": "./dist/signing.d.mts",
+      "development": "./src/signing/index.ts",
+      "import": "./dist/signing.mjs",
+      "require": "./dist/signing.cjs",
+      "default": "./dist/signing.mjs"
+    },
+    "./wallet": {
+      "types": "./dist/wallet.d.mts",
+      "development": "./src/wallet/index.ts",
+      "import": "./dist/wallet.mjs",
+      "require": "./dist/wallet.cjs",
+      "default": "./dist/wallet.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "tsc --noEmit",
+    "dev": "tsdown --watch",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "lint": "oxlint ."
+  },
+  "devDependencies": {
+    "@dn-labs-dev/oxlint-config": "workspace:*",
+    "@dn-labs-dev/typescript-config": "workspace:*",
+    "oxlint": "1.77.0",
+    "tsdown": "0.22.14"
+  }
+}

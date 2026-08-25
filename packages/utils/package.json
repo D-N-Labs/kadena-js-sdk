@@ -1,0 +1,49 @@
+{
+  "name": "@dn-labs/kadena-utils",
+  "version": "0.0.0",
+  "description": "Collection of Kadena utility functions",
+  "keywords": [],
+  "license": "Apache-2.0",
+  "author": "DΞN Labs",
+  "type": "module",
+  "exports": {
+    "./crypto": {
+      "types": "./dist/crypto.d.mts",
+      "development": "./src/crypto/index.ts",
+      "import": "./dist/crypto.mjs",
+      "require": "./dist/crypto.cjs",
+      "default": "./dist/crypto.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "tsc --noEmit",
+    "dev": "tsdown --watch",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "lint": "oxlint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@noble/curves": "2.3.0",
+    "@noble/hashes": "2.3.0",
+    "@scure/base": "2.3.0"
+  },
+  "devDependencies": {
+    "@dn-labs-dev/oxlint-config": "workspace:*",
+    "@dn-labs-dev/typescript-config": "workspace:*",
+    "@dn-labs-dev/vitest-config": "workspace:*",
+    "@dn-labs/kadena-types": "workspace:*",
+    "@vitest/coverage-v8": "4.1.5",
+    "oxlint": "1.77.0",
+    "tsdown": "0.22.14",
+    "vitest": "4.1.5"
+  },
+  "publishConfig": {
+    "provenance": true
+  }
+}
