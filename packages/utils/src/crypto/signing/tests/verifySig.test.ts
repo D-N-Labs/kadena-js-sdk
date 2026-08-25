@@ -4,7 +4,7 @@ import { base64UrlDecodeArr, hexToBin } from '../../encoding';
 import { verifySig } from '../verifySig';
 
 describe('verifySig', (): void => {
-  test('Takes in message, public key and signature in binary object, returns true if valid', (): void => {
+  test('takes in message, public key and signature in binary object, returns true if valid', (): void => {
     const signCmd = {
       hash: 'pMohh9G2NT1jQn4byK1iwvoLopbnU86NeNPSUq8I0ik',
       sig: 'b7abf9fef533bbdb306a406db75f93fc6367ae1dc3ecbd18d118f5a6000610d064abab646256c856f8e6f0290b675808d9e4f9090fa035e7fb8f8962cc4d8202',
@@ -17,6 +17,24 @@ describe('verifySig', (): void => {
       base64UrlDecodeArr(hash),
       hexToBin(sig),
       hexToBin(pubKey),
+    );
+
+    expect(isValidSig).toBeTruthy();
+  });
+
+  test('takes in message with hex strings directly, returns true if valid', (): void => {
+    const signCmd = {
+      hash: 'pMohh9G2NT1jQn4byK1iwvoLopbnU86NeNPSUq8I0ik',
+      sig: 'b7abf9fef533bbdb306a406db75f93fc6367ae1dc3ecbd18d118f5a6000610d064abab646256c856f8e6f0290b675808d9e4f9090fa035e7fb8f8962cc4d8202',
+      pubKey:
+        '1442f89e7311e68568abe039f1edd162f0da021fdae2c5fcf821a9b7d25d3769',
+    } as ISignedSignatureWithHash;
+    const { hash, sig, pubKey } = signCmd;
+
+    const isValidSig: boolean = verifySig(
+      base64UrlDecodeArr(hash),
+      sig,
+      pubKey,
     );
 
     expect(isValidSig).toBeTruthy();
@@ -38,5 +56,11 @@ describe('verifySig', (): void => {
     );
 
     expect(isValidSig).toBeFalsy();
+  });
+
+  test('returns false when given malformed hex inputs that fail to decode', (): void => {
+    const msg = new Uint8Array([1, 2, 3]);
+    const isValid: boolean = verifySig(msg, 'not-a-hex', 'not-a-hex');
+    expect(isValid).toBeFalsy();
   });
 });

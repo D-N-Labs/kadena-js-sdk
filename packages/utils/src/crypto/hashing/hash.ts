@@ -3,8 +3,8 @@ import { base64UrlEncodeArr } from '../encoding';
 import { hashBin } from './hashBin';
 
 /**
- * Takes in string, outputs blake2b256 hash encoded as unescaped base64url.
+ * Takes in string or Uint8Array, outputs blake2b256 hash encoded as unescaped base64url.
  */
-export function hash(str: string): Base64Url {
-  return base64UrlEncodeArr(hashBin(str));
+export function hash(input: string | Uint8Array): Base64Url {
+  return base64UrlEncodeArr(hashBin(input));
 }

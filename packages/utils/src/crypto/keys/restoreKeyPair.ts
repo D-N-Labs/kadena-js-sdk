@@ -1,7 +1,6 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
 import type { IKeyPair } from '@dn-labs/kadena-types/wallet';
-import type { SignKeyPair } from 'tweetnacl';
-import { sign } from 'tweetnacl';
+import { ed25519 } from '@noble/curves/ed25519.js';
 import { binToHex, hexToBin, toHex } from '../encoding';
 
 /**
@@ -11,12 +10,10 @@ export function restoreKeyPairFromSecretKey(seed: HexString): IKeyPair {
   if (seed.length !== 64) {
     throw new Error('Seed for IKeyPair generation has bad size');
   }
-  const seedForNacl: Uint8Array = hexToBin(seed);
-  const keyPair: SignKeyPair = sign.keyPair.fromSeed(seedForNacl);
-  const publicKey: HexString = binToHex(keyPair.publicKey);
-  const secretKey: HexString = toHex(binToHex(keyPair.secretKey).slice(0, 64));
+  const seedBytes: Uint8Array = hexToBin(seed);
+  const publicKeyBytes: Uint8Array = ed25519.getPublicKey(seedBytes);
   return {
-    publicKey,
-    secretKey,
+    publicKey: binToHex(publicKeyBytes),
+    secretKey: toHex(seed),
   };
 }

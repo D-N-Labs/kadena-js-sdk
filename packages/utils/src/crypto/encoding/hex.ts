@@ -1,25 +1,18 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
+import { hex } from '@scure/base';
 
 /**
  * Convert a Uint8Array binary object to a hex string.
  */
 export function binToHex(array: Uint8Array): HexString {
-  return toHex(
-    Array.from(array, (byte: number): string =>
-      byte.toString(16).padStart(2, '0'),
-    ).join(''),
-  );
+  return hex.encode(array) as HexString;
 }
 
 /**
  * Convert a hex string to a Uint8Array binary object.
  */
-export function hexToBin(hexString: HexString): Uint8Array {
-  const bytes = new Uint8Array(hexString.length / 2);
-  for (let i: number = 0; i < bytes.length; i++) {
-    bytes[i] = parseInt(hexString.substring(i * 2, i * 2 + 2), 16);
-  }
-  return bytes;
+export function hexToBin(hexString: string): Uint8Array {
+  return hex.decode(hexString);
 }
 
 export function isHex(str: string): str is HexString {
@@ -30,9 +23,9 @@ export function toHex(str: string): HexString {
   if (!isHex(str)) {
     throw new Error(`Invalid hex string: ${str}`);
   }
-  return str as HexString;
+  return str;
 }
 
 export function concatHex(a: HexString, b: HexString): HexString {
-  return toHex(a + b);
+  return (a + b) as HexString;
 }

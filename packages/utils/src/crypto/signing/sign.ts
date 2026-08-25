@@ -1,21 +1,22 @@
 import type { Base64Url, HexString } from '@dn-labs/kadena-types/encoding';
 import type { SignCommand } from '@dn-labs/kadena-types/signing';
 import type { IKeyPair } from '@dn-labs/kadena-types/wallet';
-import { sign as tweetnaclSign } from 'tweetnacl';
-import { base64UrlDecodeArr, base64UrlEncodeArr, binToHex } from '../encoding';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import {
+  base64UrlDecodeArr,
+  base64UrlEncodeArr,
+  binToHex,
+  hexToBin,
+} from '../encoding';
 import { hashBin } from '../hashing';
-import { toTweetNaclSecretKey } from '../keys';
 
 function signDigest(
   hshBin: Uint8Array,
   hash: Base64Url,
   { secretKey, publicKey }: IKeyPair,
 ): SignCommand {
-  const binarySecretKey: Uint8Array = toTweetNaclSecretKey({
-    secretKey,
-    publicKey,
-  });
-  const sigBin: Uint8Array = tweetnaclSign.detached(hshBin, binarySecretKey);
+  const binarySecretKey: Uint8Array = hexToBin(secretKey);
+  const sigBin: Uint8Array = ed25519.sign(hshBin, binarySecretKey);
   const signature: HexString = binToHex(sigBin);
   return {
     hash,

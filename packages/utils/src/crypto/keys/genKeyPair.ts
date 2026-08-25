@@ -1,18 +1,14 @@
-import type { HexString } from '@dn-labs/kadena-types/encoding';
 import type { IKeyPair } from '@dn-labs/kadena-types/wallet';
-import type { SignKeyPair } from 'tweetnacl';
-import nacl from 'tweetnacl';
-import { binToHex, toHex } from '../encoding';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { binToHex } from '../encoding';
 
 /**
  * Generate an ED25519 keypair.
  */
 export function genKeyPair(): IKeyPair {
-  const keyPair: SignKeyPair = nacl.sign.keyPair();
-  const publicKey: HexString = binToHex(keyPair.publicKey);
-  const secretKey: HexString = toHex(binToHex(keyPair.secretKey).slice(0, 64));
+  const { secretKey, publicKey } = ed25519.keygen();
   return {
-    publicKey,
-    secretKey,
+    publicKey: binToHex(publicKey),
+    secretKey: binToHex(secretKey),
   };
 }
