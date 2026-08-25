@@ -15,7 +15,6 @@ export interface IUnsignedSignatureWithHash extends Partial<ISignature> {
 }
 
 export type SignatureWithHash =
-  | ISignedSignatureWithHash
-  | IUnsignedSignatureWithHash;
+  ISignedSignatureWithHash | IUnsignedSignatureWithHash;
 
 export type SignCommand = SignatureWithHash;
