@@ -124,19 +124,17 @@ describe('KadenaSlip10Scheme.deriveKeyPair', () => {
   });
 
   test('rejects a malformed derivation path', (): void => {
-    expect(
-      (): IKeyPair =>
-        new KadenaSlip10Scheme().deriveKeyPair(seed(), 'not-a-path'),
+    expect((): IKeyPair =>
+      new KadenaSlip10Scheme().deriveKeyPair(seed(), 'not-a-path'),
     ).toThrow();
   });
 
   test('rejects a seed that is too short for SLIP-0010', (): void => {
-    expect(
-      (): IKeyPair =>
-        new KadenaSlip10Scheme().deriveKeyPair(
-          new Uint8Array(4),
-          "m/44'/626'/0'",
-        ),
+    expect((): IKeyPair =>
+      new KadenaSlip10Scheme().deriveKeyPair(
+        new Uint8Array(4),
+        "m/44'/626'/0'",
+      ),
     ).toThrow();
   });
 });
@@ -264,12 +262,11 @@ describe('KadenaSlip10Scheme.sign', (): void => {
   });
 
   test('throws when the secret key is not valid hex of the right length', (): void => {
-    expect(
-      (): Uint8Array =>
-        scheme.sign(payload, {
-          publicKey: keyPair.publicKey,
-          secretKey: toHex('zz'),
-        }),
+    expect((): Uint8Array =>
+      scheme.sign(payload, {
+        publicKey: keyPair.publicKey,
+        secretKey: toHex('zz'),
+      }),
     ).toThrow();
   });
 });

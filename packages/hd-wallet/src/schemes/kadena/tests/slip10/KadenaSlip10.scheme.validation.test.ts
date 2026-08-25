@@ -27,12 +27,11 @@ describe('KadenaSlip10Scheme.deriveKeyPair seed validation', (): void => {
   test.each([0, 1, 15, 65, 128])(
     'rejects a %i-byte seed as outside 128..512 bits',
     (length: number): void => {
-      expect(
-        (): IKeyPair =>
-          new KadenaSlip10Scheme().deriveKeyPair(
-            new Uint8Array(length),
-            KADENA_PATH_0,
-          ),
+      expect((): IKeyPair =>
+        new KadenaSlip10Scheme().deriveKeyPair(
+          new Uint8Array(length),
+          KADENA_PATH_0,
+        ),
       ).toThrow(/wrong seed length/);
     },
   );
