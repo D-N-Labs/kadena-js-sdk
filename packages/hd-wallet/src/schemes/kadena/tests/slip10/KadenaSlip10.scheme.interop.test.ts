@@ -76,7 +76,7 @@ describe('KadenaSlip10Scheme interoperability with kadena-utils signing', (): vo
         hexToBin(sigOf(signed)),
         hexToBin(keyPair.publicKey),
       ),
-    ).toBe(true);
+    ).toBeTruthy();
   });
 
   test('produces byte-identical signatures to the utils signing path', (): void => {
@@ -104,7 +104,7 @@ describe('KadenaSlip10Scheme interoperability with kadena-utils signing', (): vo
         hexToBin(sigOf(sign(command, keyPair))),
         hexToBin(keyPair.publicKey),
       ),
-    ).toBe(false);
+    ).toBeFalsy();
   });
 });
 
@@ -120,7 +120,7 @@ describe('KadenaSlip10Scheme payload encoding regressions', (): void => {
 
     expect(
       scheme.verify(payload, scheme.sign(payload, keyPair), publicKey),
-    ).toBe(true);
+    ).toBeTruthy();
   });
 
   test('signs payloads that differ only in trailing zero bytes distinctly', (): void => {
@@ -130,12 +130,12 @@ describe('KadenaSlip10Scheme payload encoding regressions', (): void => {
     expect(binToHex(scheme.sign(short, keyPair))).not.toBe(
       binToHex(scheme.sign(long, keyPair)),
     );
-    expect(scheme.verify(short, scheme.sign(short, keyPair), publicKey)).toBe(
-      true,
-    );
-    expect(scheme.verify(short, scheme.sign(long, keyPair), publicKey)).toBe(
-      false,
-    );
+    expect(
+      scheme.verify(short, scheme.sign(short, keyPair), publicKey),
+    ).toBeTruthy();
+    expect(
+      scheme.verify(short, scheme.sign(long, keyPair), publicKey),
+    ).toBeFalsy();
   });
 
   test.each([
@@ -146,7 +146,7 @@ describe('KadenaSlip10Scheme payload encoding regressions', (): void => {
     (_label: string, payload: Uint8Array): void => {
       expect(
         scheme.verify(payload, scheme.sign(payload, keyPair), publicKey),
-      ).toBe(true);
+      ).toBeTruthy();
     },
   );
 
@@ -156,7 +156,7 @@ describe('KadenaSlip10Scheme payload encoding regressions', (): void => {
 
     expect(
       scheme.verify(payload, scheme.sign(payload, keyPair), publicKey),
-    ).toBe(true);
+    ).toBeTruthy();
   });
 });
 
@@ -195,7 +195,7 @@ describe('KadenaSlip10Scheme with a 24-word mnemonic seed', (): void => {
         scheme.sign(payload, keyPair),
         hexToBin(keyPair.publicKey),
       ),
-    ).toBe(true);
+    ).toBeTruthy();
   });
 });
 

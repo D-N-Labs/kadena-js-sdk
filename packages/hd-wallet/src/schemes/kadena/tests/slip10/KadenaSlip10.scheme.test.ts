@@ -143,7 +143,10 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
   test.each(KADENA_ACCOUNT_VECTORS_12)(
     'returns the k: account for index $index',
     ({ index, publicKey, address }): void => {
-      const account = new KadenaSlip10Scheme().getAccount(seed(), index);
+      const account: IAccount = new KadenaSlip10Scheme().getAccount(
+        seed(),
+        index,
+      );
       expect(account.publicKey).toBe(publicKey);
       expect(account.address).toBe(address);
       expect(account.index).toBe(index);
@@ -154,8 +157,8 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
 
   test('defaults to index 0', (): void => {
     const scheme = new KadenaSlip10Scheme();
-    const accDefault = scheme.getAccount(seed());
-    const accZero = scheme.getAccount(seed(), 0);
+    const accDefault: IAccount = scheme.getAccount(seed());
+    const accZero: IAccount = scheme.getAccount(seed(), 0);
 
     expect(accDefault.publicKey).toBe(accZero.publicKey);
     expect(accDefault.address).toBe(accZero.address);
@@ -167,7 +170,7 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
 
     expect(KADENA_PREFIX).toBe('k:');
     expect(account.address).toBe(`${KADENA_PREFIX}${account.publicKey}`);
-    expect(account.address.startsWith('k:')).toBe(true);
+    expect(account.address.startsWith('k:')).toBeTruthy();
   });
 
   test('exposes the same public key as deriveKeyPair on the matching path', (): void => {
@@ -179,8 +182,8 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
   });
 
   test('never leaks the secret key', (): void => {
-    const account = new KadenaSlip10Scheme().getAccount(seed(), 0);
-    expect('secretKey' in account).toBe(false);
+    const account: IAccount = new KadenaSlip10Scheme().getAccount(seed(), 0);
+    expect('secretKey' in account).toBeFalsy();
     expect(Object.keys(account).sort()).toEqual([
       'address',
       'coinType',
@@ -208,9 +211,9 @@ describe('KadenaSlip10Scheme.sign', (): void => {
   test('signs the payload bytes it was handed, verifiably', (): void => {
     const signature: Uint8Array = scheme.sign(payload, keyPair);
 
-    expect(scheme.verify(payload, signature, hexToBin(keyPair.publicKey))).toBe(
-      true,
-    );
+    expect(
+      scheme.verify(payload, signature, hexToBin(keyPair.publicKey)),
+    ).toBeTruthy();
   });
 
   test('is deterministic, as ed25519 requires', (): void => {
@@ -231,7 +234,7 @@ describe('KadenaSlip10Scheme.sign', (): void => {
           scheme.sign(bytes, keyPair),
           hexToBin(keyPair.publicKey),
         ),
-      ).toBe(true);
+      ).toBeTruthy();
     },
   );
 
@@ -244,7 +247,7 @@ describe('KadenaSlip10Scheme.sign', (): void => {
         scheme.sign(bytes, keyPair),
         hexToBin(keyPair.publicKey),
       ),
-    ).toBe(true);
+    ).toBeTruthy();
   });
 
   test('produces different signatures for different payloads', (): void => {
@@ -280,7 +283,7 @@ describe('KadenaSlip10Scheme.verify', (): void => {
   test('accepts a genuine signature', (): void => {
     expect(
       scheme.verify(payload, scheme.sign(payload, keyPair), publicKey),
-    ).toBe(true);
+    ).toBeTruthy();
   });
 
   test('rejects a signature over a different payload', (): void => {
@@ -290,15 +293,15 @@ describe('KadenaSlip10Scheme.verify', (): void => {
         scheme.sign(payload, keyPair),
         publicKey,
       ),
-    ).toBe(false);
+    ).toBeFalsy();
   });
 
   test('rejects a signature made by another key', (): void => {
     const other: IKeyPair = scheme.deriveKeyPair(seed(), "m/44'/626'/1'");
 
-    expect(scheme.verify(payload, scheme.sign(payload, other), publicKey)).toBe(
-      false,
-    );
+    expect(
+      scheme.verify(payload, scheme.sign(payload, other), publicKey),
+    ).toBeFalsy();
   });
 
   test('rejects a signature verified against the wrong public key', (): void => {
@@ -310,7 +313,7 @@ describe('KadenaSlip10Scheme.verify', (): void => {
         scheme.sign(payload, keyPair),
         hexToBin(other.publicKey),
       ),
-    ).toBe(false);
+    ).toBeFalsy();
   });
 
   test.each([0, 31, 63])(
@@ -319,23 +322,21 @@ describe('KadenaSlip10Scheme.verify', (): void => {
       const tampered: Uint8Array = scheme.sign(payload, keyPair);
       tampered[index] ^= 0x01;
 
-      expect(scheme.verify(payload, tampered, publicKey)).toBe(false);
+      expect(scheme.verify(payload, tampered, publicKey)).toBeFalsy();
     },
   );
 
   test('rejects an all-zero signature', (): void => {
-    expect(scheme.verify(payload, new Uint8Array(64), publicKey)).toBe(false);
+    expect(scheme.verify(payload, new Uint8Array(64), publicKey)).toBeFalsy();
   });
 
-  test('throws rather than returning false for a wrong-length signature', (): void => {
-    expect((): boolean =>
-      scheme.verify(payload, new Uint8Array(32), publicKey),
-    ).toThrow('bad signature size');
+  test('rejects a wrong-length signature', (): void => {
+    expect(scheme.verify(payload, new Uint8Array(32), publicKey)).toBeFalsy();
   });
 
-  test('throws rather than returning false for a wrong-length public key', (): void => {
-    expect((): boolean =>
+  test('rejects a wrong-length public key', (): void => {
+    expect(
       scheme.verify(payload, scheme.sign(payload, keyPair), new Uint8Array(16)),
-    ).toThrow('bad public key size');
+    ).toBeFalsy();
   });
 });

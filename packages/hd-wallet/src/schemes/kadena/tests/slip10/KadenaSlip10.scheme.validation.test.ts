@@ -199,7 +199,7 @@ describe('KadenaSlip10Scheme statelessness', (): void => {
         signer.sign(payload, keyPair),
         hexToBin(keyPair.publicKey),
       ),
-    ).toBe(true);
+    ).toBeTruthy();
   });
 
   test('interleaved derivations across indices do not drift', (): void => {

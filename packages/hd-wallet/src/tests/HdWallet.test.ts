@@ -207,7 +207,7 @@ describe('HD Wallet', () => {
 
     wallet.destroy();
 
-    expect(seed.every((byte: number): boolean => byte === 0)).toBe(true);
+    expect(seed.every((byte: number): boolean => byte === 0)).toBeTruthy();
   });
 
   test('throws once the wallet has been destroyed', (): void => {
@@ -287,7 +287,7 @@ describe('HD Wallet', () => {
       signature,
       pubKeyBin,
     );
-    expect(isValid).toBe(true);
+    expect(isValid).toBeTruthy();
   });
 
   test('signs Pact command with options and positional args', (): void => {

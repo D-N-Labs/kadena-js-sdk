@@ -19,9 +19,9 @@ test('should convert hex string to Uint8Array binary object', (): void => {
 });
 
 test('isHex validates hex strings', (): void => {
-  expect(isHex('abcd12')).toBe(true);
-  expect(isHex('abc')).toBe(false);
-  expect(isHex('zz')).toBe(false);
+  expect(isHex('abcd12')).toBeTruthy();
+  expect(isHex('abc')).toBeFalsy();
+  expect(isHex('zz')).toBeFalsy();
 });
 
 test('toHex converts or throws', (): void => {

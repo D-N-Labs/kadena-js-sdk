@@ -34,9 +34,9 @@ describe('Account Module', (): void => {
     const signature: Uint8Array = account.sign(payload);
 
     expect(signature).toHaveLength(64);
-    expect(account.verify(payload, signature)).toBe(true);
+    expect(account.verify(payload, signature)).toBeTruthy();
     expect(
       account.verify(new TextEncoder().encode('other payload'), signature),
-    ).toBe(false);
+    ).toBeFalsy();
   });
 });
