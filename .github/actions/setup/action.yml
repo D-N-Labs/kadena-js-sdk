@@ -9,7 +9,7 @@ inputs:
   pnpm-version:
     description: 'pnpm version'
     required: false
-    default: '10.34.5'
+    default: '11.24.0'
 
 runs:
   using: 'composite'
