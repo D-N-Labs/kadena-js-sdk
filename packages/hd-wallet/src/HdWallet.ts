@@ -1,32 +1,16 @@
-import type { ISignedSignatureWithHash } from '@dn-labs/kadena-types/signing';
 import {
   CoinType,
+  type HDWalletCreateOptions,
+  type HDWalletDerivationOptions,
   type IAccount,
   type IKeyPair,
   type IPathParams,
   type IScheme,
   type SchemeId,
 } from '@dn-labs/kadena-types/wallet';
-import {
-  base64UrlEncodeArr,
-  binToHex,
-  hashBin,
-} from '@dn-labs/kadena-utils/crypto';
 import { mnemonicToSeed, validateMnemonic } from '@scure/bip39';
 import { wordlist as englishWordlist } from '@scure/bip39/wordlists/english';
 import { KadenaSlip10Scheme } from './schemes';
-
-export interface HDWalletCreateOptions {
-  readonly password?: string;
-  readonly schemes?: IScheme[];
-}
-
-export interface HDWalletDerivationOptions {
-  readonly index?: number;
-  readonly scheme?: SchemeId;
-  readonly coinType?: CoinType;
-  readonly pathParams?: IPathParams;
-}
 
 const createDefaultSchemes = (): IScheme[] => [new KadenaSlip10Scheme()];
 
@@ -194,10 +178,12 @@ export class HDWallet {
   }
 
   public deriveKeyPair(options: HDWalletDerivationOptions): IKeyPair;
+
   public deriveKeyPair(
     index: number,
     identifier?: SchemeId | CoinType,
   ): IKeyPair;
+
   public deriveKeyPair(
     indexOrOptions: number | HDWalletDerivationOptions,
     identifier: SchemeId | CoinType = CoinType.Kadena,
@@ -224,20 +210,24 @@ export class HDWallet {
     return targetScheme.deriveKeyPair(this.#seed, derivationTarget);
   }
 
-  public sign(
-    payload: Uint8Array,
-    options: HDWalletDerivationOptions,
-  ): Uint8Array;
-  public sign(
-    payload: Uint8Array,
+  public async sign(
+    payload: Uint8Array | string,
+    options?: HDWalletDerivationOptions,
+  ): Promise<Uint8Array>;
+
+  public async sign(
+    payload: Uint8Array | string,
     index: number,
     identifier?: SchemeId | CoinType,
-  ): Uint8Array;
-  public sign(
-    payload: Uint8Array,
-    indexOrOptions: number | HDWalletDerivationOptions,
+  ): Promise<Uint8Array>;
+
+  public async sign(
+    payload: Uint8Array | string,
+    indexOrOptions?: number | HDWalletDerivationOptions,
     identifier: SchemeId | CoinType = CoinType.Kadena,
-  ): Uint8Array {
+  ): Promise<Uint8Array> {
+    this.assertNotDestroyed();
+
     let keyPair: IKeyPair;
     let targetScheme: IScheme;
 
@@ -248,53 +238,15 @@ export class HDWallet {
       keyPair = this.deriveKeyPair(indexOrOptions);
     } else {
       targetScheme = this.getScheme(identifier);
-      keyPair = this.deriveKeyPair(indexOrOptions, identifier);
+      keyPair = this.deriveKeyPair(indexOrOptions ?? 0, identifier);
     }
 
     return targetScheme.sign(payload, keyPair);
   }
 
-  public signCommand(
-    command: string,
-    options?: HDWalletDerivationOptions,
-  ): ISignedSignatureWithHash;
-  public signCommand(
-    command: string,
-    index: number,
-    identifier?: SchemeId | CoinType,
-  ): ISignedSignatureWithHash;
-  public signCommand(
-    command: string,
-    indexOrOptions?: number | HDWalletDerivationOptions,
-    identifier: SchemeId | CoinType = CoinType.Kadena,
-  ): ISignedSignatureWithHash {
-    const hshBin: Uint8Array = hashBin(command);
-    const hashB64 = base64UrlEncodeArr(hshBin);
-    let keyPair: IKeyPair;
-
-    if (typeof indexOrOptions === 'object' && indexOrOptions !== null) {
-      keyPair = this.deriveKeyPair(indexOrOptions);
-    } else {
-      keyPair = this.deriveKeyPair(indexOrOptions ?? 0, identifier);
-    }
-
-    const signatureBin =
-      typeof indexOrOptions === 'object' && indexOrOptions !== null
-        ? this.sign(hshBin, indexOrOptions)
-        : this.sign(hshBin, indexOrOptions ?? 0, identifier);
-
-    const sigHex = binToHex(signatureBin);
-
-    return {
-      hash: hashB64,
-      sig: sigHex,
-      pubKey: keyPair.publicKey,
-    };
-  }
-
   public verify(
     identifier: SchemeId | CoinType,
-    payload: Uint8Array,
+    payload: Uint8Array | string,
     signature: Uint8Array,
     publicKey: Uint8Array,
   ): boolean {
