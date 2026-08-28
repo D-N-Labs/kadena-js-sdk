@@ -14,7 +14,7 @@ const KADENA_PATH_0 = "m/44'/626'/0'";
 describe('KadenaSlip10Scheme.deriveKeyPair seed validation', (): void => {
   test.each([16, 32, 64])(
     'accepts a %i-byte seed, within the range SLIP-0010 allows',
-    (length: number) => {
+    (length: number): void => {
       const keyPair: IKeyPair = new KadenaSlip10Scheme().deriveKeyPair(
         new Uint8Array(length).fill(3),
         KADENA_PATH_0,
@@ -32,7 +32,7 @@ describe('KadenaSlip10Scheme.deriveKeyPair seed validation', (): void => {
           new Uint8Array(length),
           KADENA_PATH_0,
         ),
-      ).toThrow(/wrong seed length/);
+      ).toThrow('wrong seed length');
     },
   );
 
@@ -49,12 +49,23 @@ describe('KadenaSlip10Scheme.deriveKeyPair seed validation', (): void => {
 
 describe('KadenaSlip10Scheme.deriveKeyPair path validation', (): void => {
   test.each([
-    ["44'/626'/0'", 'Path must start with "m" or "M"'],
-    ['', 'Path must start with "m" or "M"'],
-    ['not-a-path', 'Path must start with "m" or "M"'],
-    ["m/44'/626'/0'/", 'Invalid child index'],
-    ["m / 44' / 626' / 0'", 'Invalid child index'],
-    ["m/44'/abc'/0'", 'Invalid child index'],
+    [
+      "44'/626'/0'",
+      `Invalid Kadena SLIP-10 derivation path: "44'/626'/0'". Expected format: m/44'/626'/<index>'.`,
+    ],
+    [
+      '',
+      `Invalid Kadena SLIP-10 derivation path: "". Expected format: m/44'/626'/<index>'.`,
+    ],
+    [
+      'not-a-path',
+      `Invalid Kadena SLIP-10 derivation path: "not-a-path". Expected format: m/44'/626'/<index>'.`,
+    ],
+    ["m/44'/626'/0'/", 'Invalid Kadena SLIP-10 derivation path'],
+    ["m / 44' / 626' / 0'", 'Invalid Kadena SLIP-10 derivation path'],
+    ["m/44'/abc'/0'", 'Invalid Kadena SLIP-10 derivation path'],
+    ["m/44'/1'/0'", 'Invalid Kadena SLIP-10 derivation path'],
+    ["m/44'/626'/0'/0'", 'Invalid Kadena SLIP-10 derivation path'],
   ])('rejects the path %o', (path: string, message: string): void => {
     expect(() => new KadenaSlip10Scheme().deriveKeyPair(seed(), path)).toThrow(
       message,
@@ -69,19 +80,14 @@ describe('KadenaSlip10Scheme.deriveKeyPair path validation', (): void => {
     );
   });
 
-  test('treats a deeper path as distinct from the Kadena account path', (): void => {
+  test('rejects non-Kadena coin types and deeper paths', (): void => {
     const scheme = new KadenaSlip10Scheme();
 
-    expect(scheme.deriveKeyPair(seed(), "m/44'/626'/0'/0'").secretKey).not.toBe(
-      scheme.deriveKeyPair(seed(), KADENA_PATH_0).secretKey,
+    expect(() => scheme.deriveKeyPair(seed(), "m/44'/1'/0'")).toThrow(
+      'Invalid Kadena SLIP-10 derivation path',
     );
-  });
-
-  test('treats a different coinType level as distinct', (): void => {
-    const scheme = new KadenaSlip10Scheme();
-
-    expect(scheme.deriveKeyPair(seed(), "m/44'/1'/0'").secretKey).not.toBe(
-      scheme.deriveKeyPair(seed(), KADENA_PATH_0).secretKey,
+    expect(() => scheme.deriveKeyPair(seed(), "m/44'/626'/0'/0'")).toThrow(
+      'Invalid Kadena SLIP-10 derivation path',
     );
   });
 });
@@ -103,7 +109,7 @@ describe('KadenaSlip10Scheme index bounds', (): void => {
   test('rejects an index at 2^31, which cannot be hardened', (): void => {
     expect(() =>
       new KadenaSlip10Scheme().getAccount(seed(), MAX_HARDENED_INDEX + 1),
-    ).toThrow('Invalid index');
+    ).toThrow('Invalid child index');
   });
 
   test.each([-1, -2147483648])(

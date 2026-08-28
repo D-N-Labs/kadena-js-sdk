@@ -1,4 +1,8 @@
-import { CoinType, type IAccount } from '@dn-labs/kadena-types/wallet';
+import {
+  CoinType,
+  type IAccount,
+  IKeyPair,
+} from '@dn-labs/kadena-types/wallet';
 import { hexToBin } from '@dn-labs/kadena-utils/crypto';
 import { describe, expect, test } from 'vitest';
 import { HDWallet } from '../HdWallet';
@@ -232,7 +236,7 @@ describe('HD Wallet', () => {
   test('throws for an unregistered scheme identifier and lists the registered ones', (): void => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed);
-    expect(() =>
+    expect((): IAccount =>
       wallet.getAccount(0, 'unknown-scheme' as unknown as CoinType),
     ).toThrow(
       'No Scheme registered for identifier "unknown-scheme". ' +
@@ -270,16 +274,20 @@ describe('HD Wallet', () => {
     },
   );
 
-  test('signs and verifies payload using registered scheme', (): void => {
+  test('signs and verifies payload using registered scheme', async (): Promise<void> => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed, [
       new KadenaSlip10Scheme(),
     ]);
 
-    const payload = new TextEncoder().encode('test payload');
-    const signature = wallet.sign(payload, 0, CoinType.Kadena);
-    const keyPair = wallet.deriveKeyPair(0, CoinType.Kadena);
-    const pubKeyBin = hexToBin(keyPair.publicKey);
+    const payload: Uint8Array = new TextEncoder().encode('test payload');
+    const signature: Uint8Array = await wallet.sign(
+      payload,
+      0,
+      CoinType.Kadena,
+    );
+    const keyPair: IKeyPair = wallet.deriveKeyPair(0, CoinType.Kadena);
+    const pubKeyBin: Uint8Array = hexToBin(keyPair.publicKey);
 
     const isValid: boolean = wallet.verify(
       CoinType.Kadena,
@@ -288,26 +296,40 @@ describe('HD Wallet', () => {
       pubKeyBin,
     );
     expect(isValid).toBeTruthy();
+
+    const strSignature: Uint8Array = await wallet.sign(
+      'test payload',
+      0,
+      CoinType.Kadena,
+    );
+    expect(strSignature).toEqual(signature);
+    expect(
+      wallet.verify(CoinType.Kadena, 'test payload', strSignature, pubKeyBin),
+    ).toBeTruthy();
   });
 
-  test('signs Pact command with options and positional args', (): void => {
+  test('signs payload with options and positional args', async (): Promise<void> => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed);
 
     const command = '{"exec":{"code":"(+ 1 2)"}}';
-    const signedDefault = wallet.signCommand(command);
-    expect(signedDefault.pubKey).toBe(MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0);
-    expect(signedDefault.sig).toMatch(/^[0-9a-f]{128}$/);
+    const signedDefault: Uint8Array = await wallet.sign(command);
+    expect(signedDefault).toHaveLength(64);
 
-    const signedWithOptions = wallet.signCommand(command, { index: 1 });
-    expect(signedWithOptions.pubKey).not.toBe(signedDefault.pubKey);
+    const signedWithOptions: Uint8Array = await wallet.sign(command, {
+      index: 1,
+    });
+    expect(signedWithOptions).not.toEqual(signedDefault);
 
-    const signedPositional = wallet.signCommand(command, 1, CoinType.Kadena);
-    expect(signedPositional.pubKey).toBe(signedWithOptions.pubKey);
-    expect(signedPositional.sig).toBe(signedWithOptions.sig);
+    const signedPositional: Uint8Array = await wallet.sign(
+      command,
+      1,
+      CoinType.Kadena,
+    );
+    expect(signedPositional).toEqual(signedWithOptions);
   });
 
-  test('supports resolveScheme and options objects across getAccount, deriveKeyPair, and sign', (): void => {
+  test('supports resolveScheme and options objects across getAccount, deriveKeyPair, and sign', async (): Promise<void> => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed);
 
@@ -336,31 +358,33 @@ describe('HD Wallet', () => {
       wallet.getAccount(1, 'kadena-slip10').publicKey,
     );
 
-    const keyPairDefault = wallet.deriveKeyPair({});
+    const keyPairDefault: IKeyPair = wallet.deriveKeyPair({});
     expect(keyPairDefault.publicKey).toBe(accDefault.publicKey);
 
-    const keyPairCoinType = wallet.deriveKeyPair({
+    const keyPairCoinType: IKeyPair = wallet.deriveKeyPair({
       coinType: CoinType.Kadena,
       index: 0,
     });
     expect(keyPairCoinType.publicKey).toBe(accDefault.publicKey);
 
-    const keyPairPathParams = wallet.deriveKeyPair({
+    const keyPairPathParams: IKeyPair = wallet.deriveKeyPair({
       pathParams: { index: 0 },
     });
     expect(keyPairPathParams.publicKey).toBe(accDefault.publicKey);
 
-    const payload = new TextEncoder().encode('test payload options');
-    const sigDefault = wallet.sign(payload, {});
+    const payload: Uint8Array = new TextEncoder().encode(
+      'test payload options',
+    );
+    const sigDefault: Uint8Array = await wallet.sign(payload, {});
     expect(sigDefault).toHaveLength(64);
 
-    const sigCoinType = wallet.sign(payload, {
+    const sigCoinType: Uint8Array = await wallet.sign(payload, {
       coinType: CoinType.Kadena,
       index: 0,
     });
     expect(sigCoinType).toEqual(sigDefault);
 
-    const sigScheme = wallet.sign(payload, {
+    const sigScheme: Uint8Array = await wallet.sign(payload, {
       scheme: 'kadena-slip10',
       index: 0,
     });

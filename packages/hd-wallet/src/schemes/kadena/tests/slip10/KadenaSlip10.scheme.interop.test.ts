@@ -187,7 +187,9 @@ describe('KadenaSlip10Scheme with a 24-word mnemonic seed', (): void => {
   test('round-trips a signature on the 24-word seed', (): void => {
     const scheme = new KadenaSlip10Scheme();
     const keyPair: IKeyPair = scheme.deriveKeyPair(seed24(), KADENA_PATH_0);
-    const payload: Uint8Array = hashBin('transfer 1.0 KDA');
+    const payload: Uint8Array = hashBin(
+      '(transfer-create "k:sender" "k:receiver" (read-keyset "guard") 1)',
+    );
 
     expect(
       scheme.verify(

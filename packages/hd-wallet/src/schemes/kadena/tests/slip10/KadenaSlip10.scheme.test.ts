@@ -11,9 +11,8 @@ import {
   KADENA_ACCOUNT_VECTORS_12,
   MAX_HARDENED_INDEX,
   MNEMONIC_12_SEED_HEX,
-  SLIP10_VECTOR_1,
-  SLIP10_VECTOR_1_SEED_HEX,
 } from '../../../../tests/fixtures';
+
 import { KADENA_PREFIX } from '../../kadena.constants';
 import { KadenaSlip10Scheme } from '../../KadenaSlip10.scheme';
 
@@ -52,19 +51,7 @@ describe('KadenaSlip10Scheme buildPath', (): void => {
   });
 });
 
-describe('KadenaSlip10Scheme.deriveKeyPair', () => {
-  test.each(SLIP10_VECTOR_1)(
-    'matches SLIP-0010 ed25519 test vector 1 at $path',
-    ({ path, publicKey, secretKey }): void => {
-      expect(
-        new KadenaSlip10Scheme().deriveKeyPair(
-          hexToBin(SLIP10_VECTOR_1_SEED_HEX),
-          path,
-        ),
-      ).toEqual({ publicKey, secretKey });
-    },
-  );
-
+describe('KadenaSlip10Scheme.deriveKeyPair', (): void => {
   test.each(KADENA_ACCOUNT_VECTORS_12)(
     'derives the expected keypair on the Kadena path for index $index',
     ({ index, publicKey, secretKey }): void => {
@@ -139,6 +126,28 @@ describe('KadenaSlip10Scheme.deriveKeyPair', () => {
   });
 });
 
+describe('KadenaSlip10Scheme validatePath', (): void => {
+  const scheme = new KadenaSlip10Scheme();
+
+  test.each([
+    ["m/44'/626'/0'", true],
+    ["m/44'/626'/1'", true],
+    ["m/44'/626'/42'", true],
+    [`m/44'/626'/${MAX_HARDENED_INDEX}'`, true],
+    ['m/44/626/0', true],
+    ['m/44h/626h/0h', true],
+    ['M/44/626/0', true],
+    ["m/44'/60'/0'", false],
+    ["m/44'/1'/0'", false],
+    ["m/44'/626'/0'/0'", false],
+    [`m/44'/626'/${MAX_HARDENED_INDEX + 1}'`, false],
+    ['not-a-path', false],
+    ['', false],
+  ])('validates %s as %s', (path: string, expected: boolean): void => {
+    expect(scheme.validatePath(path)).toBe(expected);
+  });
+});
+
 describe('KadenaSlip10Scheme.getAccount', (): void => {
   test.each(KADENA_ACCOUNT_VECTORS_12)(
     'returns the k: account for index $index',
@@ -150,8 +159,8 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
       expect(account.publicKey).toBe(publicKey);
       expect(account.address).toBe(address);
       expect(account.index).toBe(index);
-      expect(account.scheme).toBe('kadena-slip10');
-      expect(account.coinType).toBe(CoinType.Kadena);
+      expect(account.scheme.id).toBe('kadena-slip10');
+      expect(account.scheme.coinType).toBe(CoinType.Kadena);
     },
   );
 
@@ -186,7 +195,6 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
     expect('secretKey' in account).toBeFalsy();
     expect(Object.keys(account).sort()).toEqual([
       'address',
-      'coinType',
       'index',
       'publicKey',
       'scheme',
@@ -262,6 +270,19 @@ describe('KadenaSlip10Scheme.sign', (): void => {
     expect(binToHex(scheme.sign(payload, keyPair))).not.toBe(
       binToHex(scheme.sign(payload, other)),
     );
+  });
+
+  test('signs string and Uint8Array payloads identically', (): void => {
+    const text = 'hello kadena slip10';
+    const textBytes: Uint8Array = new TextEncoder().encode(text);
+
+    const sigString: Uint8Array = scheme.sign(text, keyPair);
+    const sigBytes: Uint8Array = scheme.sign(textBytes, keyPair);
+
+    expect(sigString).toEqual(sigBytes);
+    expect(
+      scheme.verify(text, sigString, hexToBin(keyPair.publicKey)),
+    ).toBeTruthy();
   });
 
   test('throws when the secret key is not valid hex of the right length', (): void => {
