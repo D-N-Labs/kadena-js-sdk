@@ -27,7 +27,6 @@
   },
   "dependencies": {
     "@dn-labs/kadena-utils": "workspace:*",
-    "@scure/bip39": "1.6.0",
     "micro-key-producer": "0.8.6"
   },
   "devDependencies": {
