@@ -13,6 +13,13 @@
       "import": "./dist/crypto.mjs",
       "require": "./dist/crypto.cjs",
       "default": "./dist/crypto.mjs"
+    },
+    "./bip39": {
+      "types": "./dist/bip39.d.mts",
+      "development": "./src/bip39/index.ts",
+      "import": "./dist/bip39.mjs",
+      "require": "./dist/bip39.cjs",
+      "default": "./dist/bip39.mjs"
     }
   },
   "files": [
@@ -31,7 +38,8 @@
   "dependencies": {
     "@noble/curves": "2.3.0",
     "@noble/hashes": "2.3.0",
-    "@scure/base": "2.3.0"
+    "@scure/base": "2.3.0",
+    "@scure/bip39": "2.3.0"
   },
   "devDependencies": {
     "@dn-labs-dev/oxlint-config": "workspace:*",

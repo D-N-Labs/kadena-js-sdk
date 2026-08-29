@@ -8,8 +8,11 @@ import {
   type IScheme,
   type SchemeId,
 } from '@dn-labs/kadena-types/wallet';
-import { mnemonicToSeed, validateMnemonic } from '@scure/bip39';
-import { wordlist as englishWordlist } from '@scure/bip39/wordlists/english';
+import {
+  englishWordlist,
+  mnemonicToSeed,
+  validateMnemonic,
+} from '@dn-labs/kadena-utils/bip39';
 import { KadenaSlip10Scheme } from './schemes';
 
 const createDefaultSchemes = (): IScheme[] => [new KadenaSlip10Scheme()];
@@ -62,12 +65,9 @@ export class HDWallet {
     optionsOrPasswordOrSchemes?: HDWalletCreateOptions | string | IScheme[],
     schemes?: IScheme[],
   ): Promise<HDWallet> {
-    if (!validateMnemonic(mnemonic, englishWordlist)) {
-      throw new Error('Invalid mnemonic.');
-    }
-
     let password: string | undefined;
     let targetSchemes: IScheme[];
+    let wordlist: string[] = englishWordlist;
 
     if (typeof optionsOrPasswordOrSchemes === 'string') {
       password = optionsOrPasswordOrSchemes;
@@ -80,10 +80,15 @@ export class HDWallet {
       optionsOrPasswordOrSchemes !== null
     ) {
       password = optionsOrPasswordOrSchemes.password;
+      wordlist = optionsOrPasswordOrSchemes.wordlist ?? englishWordlist;
       targetSchemes =
         optionsOrPasswordOrSchemes.schemes ?? createDefaultSchemes();
     } else {
       targetSchemes = createDefaultSchemes();
+    }
+
+    if (!validateMnemonic(mnemonic, wordlist)) {
+      throw new Error('Invalid mnemonic.');
     }
 
     const seed: Uint8Array = await mnemonicToSeed(mnemonic, password);
