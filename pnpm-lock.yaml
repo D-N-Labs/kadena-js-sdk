@@ -91,12 +91,6 @@ importers:
       '@dn-labs/kadena-utils':
         specifier: workspace:*
         version: link:../utils
-      '@noble/curves':
-        specifier: 2.3.0
-        version: 2.3.0
-      '@noble/hashes':
-        specifier: 1.8.0
-        version: 1.8.0
       '@scure/bip39':
         specifier: 1.6.0
         version: 1.6.0
