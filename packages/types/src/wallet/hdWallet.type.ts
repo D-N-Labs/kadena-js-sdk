@@ -8,6 +8,7 @@ import {
 export interface HDWalletCreateOptions {
   readonly password?: string;
   readonly schemes?: IScheme[];
+  readonly wordlist?: string[];
 }
 
 export interface HDWalletDerivationOptions {
