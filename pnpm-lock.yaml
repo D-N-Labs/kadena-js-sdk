@@ -92,8 +92,8 @@ importers:
         specifier: workspace:*
         version: link:../utils
       micro-key-producer:
-        specifier: 0.8.6
-        version: 0.8.6
+        specifier: 0.10.0
+        version: 0.10.0
     devDependencies:
       '@dn-labs-dev/oxlint-config':
         specifier: workspace:*
@@ -760,9 +760,6 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@scure/base@2.0.0':
-    resolution: {integrity: sha512-3E1kpuZginKkek01ovG8krQ0Z44E3DHPjc5S2rjJw9lZn3KSQOs8S7wqikF/AH7iRanHypj85uGyxk0XAyC37w==}
-
   '@scure/base@2.3.0':
     resolution: {integrity: sha512-NsG6Y03tY6R5BUis4FdVtHVkur0U6FOzskgs9ZXNl78CUc9fkZ78HmENUle1nSOkCasDmbubmWD9qwB7mm4PZA==}
 
@@ -1367,12 +1364,12 @@ packages:
     resolution: {integrity: sha512-hXdUTZYIVOt1Ex//jAQi+wTZZpUpwBj/0QsOzqegb3rGMMeJiSEu5xLHnYfBrRV4RH2+OCSOO95Is/7x1WJ4bw==}
     engines: {node: '>=10'}
 
-  micro-key-producer@0.8.6:
-    resolution: {integrity: sha512-jlAjz5sZevIwLXHbcE9TmrPRjeNa+3cnXYeVlu97lLuq2yXmrrM46Ei8ZSMELHVMuziaQDne7wkVW8SYyPG94g==}
+  micro-key-producer@0.10.0:
+    resolution: {integrity: sha512-qlx+gTP4IWgWBsWAmTp04iF/ovYWjUtr+ZeDRL25N5G4hOvr/aCWO78uW9QOlck2AizPE6RwrFt32u6fvFF0CQ==}
     hasBin: true
 
-  micro-packed@0.8.0:
-    resolution: {integrity: sha512-AKb8znIvg9sooythbXzyFeChEY0SkW0C6iXECpy/ls0e5BtwXO45J9wD9SLzBztnS4XmF/5kwZknsq+jyynd/A==}
+  micro-packed@0.11.0:
+    resolution: {integrity: sha512-rq9RzPpmlgt3YaW2RrtCG9Q2iydX2+KZnL/Vhik8KKdsKwR5FvLXJzqp5IhXqD67XjYeZEMCrG6B28Mq9uC8Tw==}
     engines: {node: '>= 20.19.0'}
 
   nanoid@3.3.17:
@@ -2109,8 +2106,6 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@scure/base@2.0.0': {}
-
   '@scure/base@2.3.0': {}
 
   '@scure/bip39@2.3.0':
@@ -2634,17 +2629,17 @@ snapshots:
     dependencies:
       semver: 7.8.4
 
-  micro-key-producer@0.8.6:
+  micro-key-producer@0.10.0:
     dependencies:
       '@noble/ciphers': 2.3.0
       '@noble/curves': 2.3.0
       '@noble/hashes': 2.3.0
       '@scure/base': 2.3.0
-      micro-packed: 0.8.0
+      micro-packed: 0.11.0
 
-  micro-packed@0.8.0:
+  micro-packed@0.11.0:
     dependencies:
-      '@scure/base': 2.0.0
+      '@scure/base': 2.3.0
 
   nanoid@3.3.17: {}
 

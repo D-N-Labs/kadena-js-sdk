@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@dn-labs/kadena-utils": "workspace:*",
-    "micro-key-producer": "0.8.6"
+    "micro-key-producer": "0.10.0"
   },
   "devDependencies": {
     "@dn-labs-dev/oxlint-config": "workspace:*",
