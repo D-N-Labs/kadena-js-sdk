@@ -1,5 +1,6 @@
 import {
   CoinType,
+  type EncryptedKeystore,
   type HDWalletCreateOptions,
   type HDWalletDerivationOptions,
   type IAccount,
@@ -13,6 +14,12 @@ import {
   mnemonicToSeed,
   validateMnemonic,
 } from '@dn-labs/kadena-utils/bip39';
+import { binToHex, hexToBin, isHex } from '@dn-labs/kadena-utils/crypto';
+import {
+  decryptKeystore,
+  encryptKeystore,
+  type KeystoreEncryptOptions,
+} from '@dn-labs/kadena-utils/keystore';
 import { KadenaSlip10Scheme } from './schemes';
 
 const createDefaultSchemes = (): IScheme[] => [new KadenaSlip10Scheme()];
@@ -256,6 +263,27 @@ export class HDWallet {
     publicKey: Uint8Array,
   ): boolean {
     return this.getScheme(identifier).verify(payload, signature, publicKey);
+  }
+
+  public async exportKeystore(
+    password: string,
+    options?: KeystoreEncryptOptions,
+  ): Promise<EncryptedKeystore> {
+    this.assertNotDestroyed();
+    return encryptKeystore(binToHex(this.#seed), password, options);
+  }
+
+  public static async fromKeystore(
+    keystore: EncryptedKeystore,
+    password: string,
+    schemes?: IScheme[],
+  ): Promise<HDWallet> {
+    const { secret } = await decryptKeystore(keystore, password);
+
+    if (isHex(secret)) {
+      return HDWallet.fromSeed(hexToBin(secret), schemes);
+    }
+    return HDWallet.fromMnemonic(secret, schemes);
   }
 
   public destroy(): void {
