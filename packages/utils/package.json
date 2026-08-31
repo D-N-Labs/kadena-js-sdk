@@ -20,6 +20,13 @@
       "import": "./dist/bip39.mjs",
       "require": "./dist/bip39.cjs",
       "default": "./dist/bip39.mjs"
+    },
+    "./keystore": {
+      "types": "./dist/keystore.d.mts",
+      "development": "./src/keystore/index.ts",
+      "import": "./dist/keystore.mjs",
+      "require": "./dist/keystore.cjs",
+      "default": "./dist/keystore.mjs"
     }
   },
   "files": [

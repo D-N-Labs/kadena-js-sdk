@@ -11,8 +11,9 @@ export function binToHex(array: Uint8Array): HexString {
 /**
  * Convert a hex string to a Uint8Array binary object.
  */
-export function hexToBin(hexString: string): Uint8Array {
-  return hex.decode(hexString);
+
+export function hexToBin(hexString: string): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(hex.decode(hexString));
 }
 
 /**
