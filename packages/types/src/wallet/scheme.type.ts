@@ -40,19 +40,6 @@ export interface IScheme {
   validatePath(path: string): boolean;
 
   /**
-   * Derives a keypair from the root seed using a specific HD path or path params.
-   */
-  deriveKeyPair(
-    seed: Uint8Array,
-    derivationPathOrParams: string | IPathParams,
-  ): IKeyPair;
-
-  /**
-   * Derives an account from the root seed using a specific HD path.
-   */
-  getAccount(seed: Uint8Array, index?: number): IAccount;
-
-  /**
    * Signs a message/hash with the provided keypair.
    */
   sign(message: Uint8Array | string, keyPair: IKeyPair): Uint8Array;
@@ -66,3 +53,20 @@ export interface IScheme {
     publicKey: Uint8Array,
   ): boolean;
 }
+
+export interface ISeedDeriver {
+  /**
+   * Derives a keypair from the root seed using a specific HD path or path params.
+   */
+  deriveKeyPair(
+    seed: Uint8Array,
+    derivationPathOrParams: string | IPathParams,
+  ): IKeyPair;
+
+  /**
+   * Derives an account from the root seed using a specific HD path.
+   */
+  getAccount(seed: Uint8Array, index?: number): IAccount;
+}
+
+export interface IHDWalletScheme extends IScheme, ISeedDeriver {}

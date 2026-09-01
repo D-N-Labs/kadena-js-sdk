@@ -3,9 +3,9 @@ import {
   type HDWalletCreateOptions,
   type HDWalletDerivationOptions,
   type IAccount,
+  type IHDWalletScheme,
   type IKeyPair,
   type IPathParams,
-  type IScheme,
   type SchemeId,
 } from '@dn-labs/kadena-types/wallet';
 import {
@@ -15,13 +15,15 @@ import {
 } from '@dn-labs/kadena-utils/bip39';
 import { KadenaSlip10Scheme } from './schemes';
 
-const createDefaultSchemes = (): IScheme[] => [new KadenaSlip10Scheme()];
+const createDefaultSchemes = (): IHDWalletScheme[] => [
+  new KadenaSlip10Scheme(),
+];
 
 export class HDWallet {
   readonly #seed: Uint8Array;
-  private readonly _schemes: Map<SchemeId, IScheme> = new Map<
+  private readonly _schemes: Map<SchemeId, IHDWalletScheme> = new Map<
     SchemeId,
-    IScheme
+    IHDWalletScheme
   >();
   private readonly _coinDefaults: Map<CoinType, SchemeId> = new Map<
     CoinType,
@@ -29,7 +31,7 @@ export class HDWallet {
   >();
   private _destroyed: boolean = false;
 
-  private constructor(seed: Uint8Array, schemes: IScheme[]) {
+  private constructor(seed: Uint8Array, schemes: IHDWalletScheme[]) {
     this.#seed = seed;
     for (const scheme of schemes) {
       if (this._schemes.has(scheme.id)) {
@@ -52,21 +54,22 @@ export class HDWallet {
   public static async fromMnemonic(
     mnemonic: string,
     password?: string,
-    schemes?: IScheme[],
+    schemes?: IHDWalletScheme[],
   ): Promise<HDWallet>;
 
   public static async fromMnemonic(
     mnemonic: string,
-    schemes?: IScheme[],
+    schemes?: IHDWalletScheme[],
   ): Promise<HDWallet>;
 
   public static async fromMnemonic(
     mnemonic: string,
-    optionsOrPasswordOrSchemes?: HDWalletCreateOptions | string | IScheme[],
-    schemes?: IScheme[],
+    optionsOrPasswordOrSchemes?:
+      HDWalletCreateOptions | string | IHDWalletScheme[],
+    schemes?: IHDWalletScheme[],
   ): Promise<HDWallet> {
     let password: string | undefined;
-    let targetSchemes: IScheme[];
+    let targetSchemes: IHDWalletScheme[];
     let wordlist: string[] = englishWordlist;
 
     if (typeof optionsOrPasswordOrSchemes === 'string') {
@@ -100,13 +103,17 @@ export class HDWallet {
     options?: Pick<HDWalletCreateOptions, 'schemes'>,
   ): HDWallet;
 
-  public static fromSeed(seed: Uint8Array, schemes?: IScheme[]): HDWallet;
+  public static fromSeed(
+    seed: Uint8Array,
+    schemes?: IHDWalletScheme[],
+  ): HDWallet;
 
   public static fromSeed(
     seed: Uint8Array,
-    optionsOrSchemes?: Pick<HDWalletCreateOptions, 'schemes'> | IScheme[],
+    optionsOrSchemes?:
+      Pick<HDWalletCreateOptions, 'schemes'> | IHDWalletScheme[],
   ): HDWallet {
-    let targetSchemes: IScheme[];
+    let targetSchemes: IHDWalletScheme[];
 
     if (Array.isArray(optionsOrSchemes)) {
       targetSchemes = optionsOrSchemes;
@@ -122,7 +129,7 @@ export class HDWallet {
     return new HDWallet(seed, targetSchemes);
   }
 
-  public getScheme(identifier: SchemeId | CoinType): IScheme {
+  public getScheme(identifier: SchemeId | CoinType): IHDWalletScheme {
     if (typeof identifier === 'number') {
       const schemeId: SchemeId | undefined = this._coinDefaults.get(identifier);
       if (!schemeId) {
@@ -134,7 +141,7 @@ export class HDWallet {
       return this._schemes.get(schemeId)!;
     }
 
-    const scheme: IScheme | undefined = this._schemes.get(identifier);
+    const scheme: IHDWalletScheme | undefined = this._schemes.get(identifier);
     if (!scheme) {
       throw new Error(
         `No Scheme registered for identifier "${identifier}". ` +
@@ -144,11 +151,11 @@ export class HDWallet {
     return scheme;
   }
 
-  public resolveScheme(identifier: SchemeId | CoinType): IScheme {
+  public resolveScheme(identifier: SchemeId | CoinType): IHDWalletScheme {
     return this.getScheme(identifier);
   }
 
-  public getRegisteredSchemes(): IScheme[] {
+  public getRegisteredSchemes(): IHDWalletScheme[] {
     return Array.from(this._schemes.values());
   }
 
@@ -167,7 +174,7 @@ export class HDWallet {
     this.assertNotDestroyed();
 
     let index: number;
-    let targetScheme: IScheme;
+    let targetScheme: IHDWalletScheme;
 
     if (typeof indexOrOptions === 'object' && indexOrOptions !== null) {
       index = indexOrOptions.index ?? 0;
@@ -195,7 +202,7 @@ export class HDWallet {
   ): IKeyPair {
     this.assertNotDestroyed();
 
-    let targetScheme: IScheme;
+    let targetScheme: IHDWalletScheme;
     let derivationTarget: string | IPathParams;
 
     if (typeof indexOrOptions === 'object' && indexOrOptions !== null) {
@@ -234,7 +241,7 @@ export class HDWallet {
     this.assertNotDestroyed();
 
     let keyPair: IKeyPair;
-    let targetScheme: IScheme;
+    let targetScheme: IHDWalletScheme;
 
     if (typeof indexOrOptions === 'object' && indexOrOptions !== null) {
       const targetIdentifier: SchemeId | CoinType =

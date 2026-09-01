@@ -1,13 +1,13 @@
 import {
   CoinType,
+  type IHDWalletScheme,
   type IPathParams,
-  type IScheme,
   type SchemeId,
 } from './scheme.type';
 
 export interface HDWalletCreateOptions {
   readonly password?: string;
-  readonly schemes?: IScheme[];
+  readonly schemes?: IHDWalletScheme[];
   readonly wordlist?: string[];
 }
 

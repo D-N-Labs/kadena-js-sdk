@@ -2,9 +2,9 @@ import type { Base64Url, HexString } from '@dn-labs/kadena-types/encoding';
 import {
   CoinType,
   type IAccount,
+  type IHDWalletScheme,
   type IKeyPair,
   type IPathParams,
-  type IScheme,
   SchemeAlgorithm,
   type SchemeId,
 } from '@dn-labs/kadena-types/wallet';
@@ -22,7 +22,7 @@ import { KADENA_PREFIX } from './kadena.constants';
 const KADENA_SLIP10_PATH_REGEX = /^m\/44['h]?\/626['h]?\/(0|[1-9]\d*)['h]?$/i;
 const MAX_HARDENED_INDEX = 2147483647;
 
-export class KadenaSlip10Scheme implements IScheme {
+export class KadenaSlip10Scheme implements IHDWalletScheme {
   public readonly id: SchemeId = 'kadena-slip10';
   public readonly coinType: CoinType = CoinType.Kadena;
   public readonly algorithm: SchemeAlgorithm = SchemeAlgorithm.Ed25519;

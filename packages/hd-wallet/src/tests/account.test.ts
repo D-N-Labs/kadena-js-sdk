@@ -106,6 +106,34 @@ describe('Account Module', (): void => {
       expect(signature).toEqual(mockSignature);
     });
 
+    test('builds an account using a pure IScheme without seed deriver', async (): Promise<void> => {
+      const pureScheme = {
+        id: 'kadena-slip10' as const,
+        coinType: CoinType.Kadena,
+        algorithm: 'ed25519' as const,
+        getAddress: (pk: HexString): string => `k:${pk}`,
+        buildPath: ({ index }: { index: number }): string =>
+          `m/44'/626'/${index}'`,
+        validatePath: (path: string): boolean => path.startsWith("m/44'/626'"),
+        sign: (): Uint8Array => new Uint8Array(64),
+        verify: (): boolean => true,
+      };
+
+      const hardwareSig: Uint8Array = new Uint8Array(64).fill(9);
+      const account: Account = Account.builder()
+        .setPublicKey(publicKey)
+        .setIndex(0)
+        .setScheme(pureScheme)
+        .setSigner(async (): Promise<Uint8Array> => hardwareSig)
+        .build();
+
+      expect(account.address).toBe(`k:${publicKey}`);
+      expect(account.canSign).toBe(true);
+      expect(account.hasPrivateKey).toBe(false);
+      expect(await account.sign('test')).toEqual(hardwareSig);
+      expect(account.verify('test', hardwareSig)).toBe(true);
+    });
+
     test('validates missing required properties', (): void => {
       expect((): Account => new AccountBuilder().build()).toThrow(
         'AccountBuilder: publicKey is required.',
