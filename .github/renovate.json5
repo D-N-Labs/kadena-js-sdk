@@ -37,6 +37,11 @@
       description: "Group Noble packages together",
       groupName: "noble",
       matchPackageNames: ["/^@noble//"],
+    },
+    {
+      description: "Group scure packages together",
+      groupName: "scure",
+      matchPackageNames: ["/^@scure//"],
     }
   ],
 }
