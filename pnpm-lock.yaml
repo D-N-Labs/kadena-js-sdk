@@ -144,8 +144,8 @@ importers:
         specifier: 2.4.0
         version: 2.4.0
       '@scure/base':
-        specifier: 2.3.0
-        version: 2.3.0
+        specifier: 2.4.0
+        version: 2.4.0
       '@scure/bip39':
         specifier: 2.3.0
         version: 2.3.0
@@ -766,6 +766,9 @@ packages:
 
   '@scure/base@2.3.0':
     resolution: {integrity: sha512-NsG6Y03tY6R5BUis4FdVtHVkur0U6FOzskgs9ZXNl78CUc9fkZ78HmENUle1nSOkCasDmbubmWD9qwB7mm4PZA==}
+
+  '@scure/base@2.4.0':
+    resolution: {integrity: sha512-thZ1TuJwFwBblOhgsjDKvvGirBxNp+wSvY/DR6tJBJOTDhdAAcHJ8Vbr2eFnqaxeca4+t0i9KBf+uHYGWwZORg==}
 
   '@scure/bip39@2.3.0':
     resolution: {integrity: sha512-qdyWuxoYwi3+YmqIsfkpz1I029m980WkVPilj+kG7VxSm+gKQ2BmQru3nv3LbMtpSUXuyZwdFT65JkpKu5OHOQ==}
@@ -2114,6 +2117,8 @@ snapshots:
 
   '@scure/base@2.3.0': {}
 
+  '@scure/base@2.4.0': {}
+
   '@scure/bip39@2.3.0':
     dependencies:
       '@noble/hashes': 2.3.0
@@ -2640,7 +2645,7 @@ snapshots:
       '@noble/ciphers': 2.3.0
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
-      '@scure/base': 2.3.0
+      '@scure/base': 2.4.0
       micro-packed: 0.11.0
 
   micro-packed@0.11.0:
