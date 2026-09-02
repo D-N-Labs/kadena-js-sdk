@@ -1,0 +1,52 @@
+{
+  "name": "@dn-labs/ledger-wallet",
+  "version": "0.0.0",
+  "description": "Kadena Ledger Hardware Wallet integration for Kadena JS SDK",
+  "keywords": [
+    "kadena",
+    "ledger",
+    "hardware-wallet",
+    "crypto"
+  ],
+  "license": "Apache-2.0",
+  "author": "DΞN Labs",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "tsc --noEmit",
+    "dev": "tsdown --watch",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "lint": "oxlint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@dn-labs/kadena-utils": "workspace:*",
+    "@dn-labs/wallet-sdk": "workspace:*",
+    "@ledgerhq/device-management-kit": "1.9.0",
+    "@ledgerhq/device-transport-kit-web-hid": "1.2.4",
+    "@noble/curves": "2.3.0",
+    "purify-ts": "2.1.0",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@dn-labs-dev/oxlint-config": "workspace:*",
+    "@dn-labs-dev/typescript-config": "workspace:*",
+    "@dn-labs-dev/vitest-config": "workspace:*",
+    "@dn-labs/kadena-types": "workspace:*",
+    "@vitest/coverage-v8": "4.1.11",
+    "oxlint": "1.80.0",
+    "tsdown": "0.22.14",
+    "vitest": "4.1.11"
+  }
+}
