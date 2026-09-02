@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@dn-labs/kadena-utils": "workspace:*",
+    "@dn-labs/wallet-sdk": "workspace:*",
     "micro-key-producer": "0.10.2"
   },
   "devDependencies": {

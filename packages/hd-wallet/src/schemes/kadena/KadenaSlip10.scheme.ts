@@ -1,13 +1,8 @@
 import type { Base64Url, HexString } from '@dn-labs/kadena-types/encoding';
 import {
-  CoinType,
-  type IAccount,
-  type IHDWalletScheme,
-  type IKeyPair,
-  type IPathParams,
-  SchemeAlgorithm,
-  type SchemeId,
-} from '@dn-labs/kadena-types/wallet';
+  SignatureAlgorithm,
+  type IEd25519KeyPair,
+} from '@dn-labs/kadena-types/signing';
 import {
   base64UrlEncodeArr,
   binToHex,
@@ -15,23 +10,34 @@ import {
   signHash,
   verifySig,
 } from '@dn-labs/kadena-utils/crypto';
+import {
+  CoinType,
+  HdAccountBuilder,
+  KADENA_ADDRESS_PREFIX,
+  type IBip44PathParams,
+  type IHDWalletScheme,
+  type IHdAccount,
+  type SchemeId,
+} from '@dn-labs/wallet-sdk';
 import { HDKey } from 'micro-key-producer/slip10.js';
-import { Account } from '../../Account';
-import { KADENA_PREFIX } from './kadena.constants';
 
 const KADENA_SLIP10_PATH_REGEX = /^m\/44['h]?\/626['h]?\/(0|[1-9]\d*)['h]?$/i;
 const MAX_HARDENED_INDEX = 2147483647;
 
-export class KadenaSlip10Scheme implements IHDWalletScheme {
+export class KadenaSlip10Scheme implements IHDWalletScheme<
+  SignatureAlgorithm.Ed25519,
+  IBip44PathParams
+> {
   public readonly id: SchemeId = 'kadena-slip10';
   public readonly coinType: CoinType = CoinType.Kadena;
-  public readonly algorithm: SchemeAlgorithm = SchemeAlgorithm.Ed25519;
+  public readonly algorithm: SignatureAlgorithm.Ed25519 =
+    SignatureAlgorithm.Ed25519;
 
   public getAddress(publicKey: HexString): string {
-    return `${KADENA_PREFIX}${publicKey}`;
+    return `${KADENA_ADDRESS_PREFIX}${publicKey}`;
   }
 
-  public buildPath({ index }: IPathParams): string {
+  public buildPath({ index }: IBip44PathParams): string {
     if (index < 0 || !Number.isInteger(index) || index > MAX_HARDENED_INDEX) {
       throw new Error(`Invalid child index: ${index}`);
     }
@@ -54,8 +60,8 @@ export class KadenaSlip10Scheme implements IHDWalletScheme {
 
   public deriveKeyPair(
     seed: Uint8Array,
-    derivationPathOrParams: string | IPathParams,
-  ): IKeyPair {
+    derivationPathOrParams: string | IBip44PathParams,
+  ): IEd25519KeyPair {
     let path: string;
     if (typeof derivationPathOrParams === 'string') {
       path = derivationPathOrParams;
@@ -73,16 +79,17 @@ export class KadenaSlip10Scheme implements IHDWalletScheme {
     const hdKey: HDKey = HDKey.fromMasterSeed(seed).derive(path, true);
 
     return {
+      algorithm: SignatureAlgorithm.Ed25519,
       publicKey: binToHex(hdKey.publicKeyRaw),
       secretKey: binToHex(hdKey.privateKey),
     };
   }
 
-  public getAccount(seed: Uint8Array, index: number = 0): IAccount {
+  public getAccount(seed: Uint8Array, index: number = 0): IHdAccount {
     const derivationPath: string = this.buildPath({ index });
-    const keyPair: IKeyPair = this.deriveKeyPair(seed, derivationPath);
+    const keyPair: IEd25519KeyPair = this.deriveKeyPair(seed, derivationPath);
 
-    return Account.builder()
+    return new HdAccountBuilder()
       .setPublicKey(keyPair.publicKey)
       .setIndex(index)
       .setScheme(this)
@@ -92,20 +99,12 @@ export class KadenaSlip10Scheme implements IHDWalletScheme {
 
   public sign(
     payload: Uint8Array | string,
-    { publicKey, secretKey }: IKeyPair,
+    keypair: IEd25519KeyPair,
   ): Uint8Array {
-    if (!secretKey) {
-      throw new Error(
-        'Cannot sign payload: secretKey is missing from keypair.',
-      );
-    }
     const payloadBytes: Uint8Array =
       typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
     const hash: Base64Url = base64UrlEncodeArr(payloadBytes);
-    const { sig } = signHash(hash, {
-      publicKey,
-      secretKey,
-    });
+    const { sig } = signHash(hash, keypair);
     if (sig === undefined) {
       throw new Error('Signature is undefined');
     }

@@ -1,11 +1,9 @@
 import {
-  CoinType,
-  SchemeAlgorithm,
-  type IAccount,
   type IKeyPair,
-  type IScheme,
-} from '@dn-labs/kadena-types/wallet';
+  SignatureAlgorithm,
+} from '@dn-labs/kadena-types/signing';
 import { binToHex, hexToBin, toHex } from '@dn-labs/kadena-utils/crypto';
+import { CoinType, type IAccount, type IScheme } from '@dn-labs/wallet-sdk';
 import { describe, expect, test } from 'vitest';
 import {
   KADENA_ACCOUNT_VECTORS_12,
@@ -13,7 +11,7 @@ import {
   MNEMONIC_12_SEED_HEX,
 } from '../../../../tests/fixtures';
 
-import { KADENA_PREFIX } from '../../kadena.constants';
+import { KADENA_ADDRESS_PREFIX } from '@dn-labs/wallet-sdk';
 import { KadenaSlip10Scheme } from '../../KadenaSlip10.scheme';
 
 const seed = (): Uint8Array => hexToBin(MNEMONIC_12_SEED_HEX);
@@ -25,7 +23,7 @@ describe('KadenaSlip10Scheme metadata', (): void => {
   });
 
   test('declares ed25519 as its algorithm', (): void => {
-    expect(new KadenaSlip10Scheme().algorithm).toBe(SchemeAlgorithm.Ed25519);
+    expect(new KadenaSlip10Scheme().algorithm).toBe(SignatureAlgorithm.Ed25519);
   });
 });
 
@@ -45,6 +43,7 @@ describe('KadenaSlip10Scheme buildPath', (): void => {
   test('ignores account and change params, which Kadena does not use', (): void => {
     const scheme: IScheme = new KadenaSlip10Scheme();
 
+    // @ts-expect-error
     expect(scheme.buildPath({ index: 5, account: 9, change: 1 })).toBe(
       "m/44'/626'/5'",
     );
@@ -58,9 +57,10 @@ describe('KadenaSlip10Scheme.deriveKeyPair', (): void => {
       const scheme = new KadenaSlip10Scheme();
 
       expect(scheme.deriveKeyPair(seed(), scheme.buildPath({ index }))).toEqual(
-        { publicKey, secretKey },
+        { algorithm: SignatureAlgorithm.Ed25519, publicKey, secretKey },
       );
       expect(scheme.deriveKeyPair(seed(), { index })).toEqual({
+        algorithm: SignatureAlgorithm.Ed25519,
         publicKey,
         secretKey,
       });
@@ -177,8 +177,10 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
   test('prefixes the address with the Kadena single-key prefix', (): void => {
     const account: IAccount = new KadenaSlip10Scheme().getAccount(seed(), 0);
 
-    expect(KADENA_PREFIX).toBe('k:');
-    expect(account.address).toBe(`${KADENA_PREFIX}${account.publicKey}`);
+    expect(KADENA_ADDRESS_PREFIX).toBe('k:');
+    expect(account.address).toBe(
+      `${KADENA_ADDRESS_PREFIX}${account.publicKey}`,
+    );
     expect(account.address.startsWith('k:')).toBeTruthy();
   });
 
@@ -198,6 +200,7 @@ describe('KadenaSlip10Scheme.getAccount', (): void => {
       'index',
       'publicKey',
       'scheme',
+      'type',
     ]);
   });
 });
@@ -288,6 +291,7 @@ describe('KadenaSlip10Scheme.sign', (): void => {
   test('throws when the secret key is not valid hex of the right length', (): void => {
     expect((): Uint8Array =>
       scheme.sign(payload, {
+        algorithm: SignatureAlgorithm.Ed25519,
         publicKey: keyPair.publicKey,
         secretKey: toHex('zz'),
       }),

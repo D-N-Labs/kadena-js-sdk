@@ -1,18 +1,18 @@
+import { type IKeyPair } from '@dn-labs/kadena-types/signing';
+import {
+  englishWordlist,
+  mnemonicToSeed,
+  validateMnemonic,
+} from '@dn-labs/kadena-utils/bip39';
 import {
   CoinType,
   type HDWalletCreateOptions,
   type HDWalletDerivationOptions,
   type IAccount,
   type IHDWalletScheme,
-  type IKeyPair,
   type IPathParams,
   type SchemeId,
-} from '@dn-labs/kadena-types/wallet';
-import {
-  englishWordlist,
-  mnemonicToSeed,
-  validateMnemonic,
-} from '@dn-labs/kadena-utils/bip39';
+} from '@dn-labs/wallet-sdk';
 import { KadenaSlip10Scheme } from './schemes';
 
 const createDefaultSchemes = (): IHDWalletScheme[] => [

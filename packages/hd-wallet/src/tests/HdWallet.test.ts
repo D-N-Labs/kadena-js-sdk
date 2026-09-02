@@ -1,9 +1,9 @@
 import {
-  CoinType,
-  type IAccount,
-  IKeyPair,
-} from '@dn-labs/kadena-types/wallet';
+  type IKeyPair,
+  SignatureAlgorithm,
+} from '@dn-labs/kadena-types/signing';
 import { hexToBin } from '@dn-labs/kadena-utils/crypto';
+import { CoinType, type IAccount } from '@dn-labs/wallet-sdk';
 import { describe, expect, test } from 'vitest';
 import { HDWallet } from '../HdWallet';
 import { KadenaSlip10Scheme } from '../schemes';
@@ -253,6 +253,7 @@ describe('HD Wallet', () => {
       ]);
 
       expect(wallet.deriveKeyPair(index, CoinType.Kadena)).toEqual({
+        algorithm: SignatureAlgorithm.Ed25519,
         publicKey,
         secretKey,
       });
@@ -268,6 +269,7 @@ describe('HD Wallet', () => {
       ]);
 
       expect(wallet.deriveKeyPair(index, CoinType.Kadena)).toEqual({
+        algorithm: SignatureAlgorithm.Ed25519,
         publicKey,
         secretKey,
       });
