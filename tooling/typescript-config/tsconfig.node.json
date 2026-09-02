@@ -3,6 +3,6 @@
   "compilerOptions": {
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src/**/*.ts", "src/**/*.test.ts", "src/**/*.spec.ts"],
+  "include": ["**/*.ts", "**/*.test.ts", "**/*.spec.ts"],
   "exclude": ["dist"]
 }
