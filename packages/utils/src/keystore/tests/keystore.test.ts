@@ -1,11 +1,11 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
-import type { EncryptedKeystore } from '@dn-labs/kadena-types/wallet';
 import { describe, expect, test } from 'vitest';
 import { binToHex, hexToBin, toHex } from '../../crypto';
 import {
   changeKeystorePassword,
   decryptKeystore,
   DEFAULT_ITERATIONS,
+  type EncryptedKeystore,
   encryptKeystore,
   MIN_ITERATIONS,
 } from '../Keystore';

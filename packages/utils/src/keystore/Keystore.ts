@@ -1,4 +1,4 @@
-import type { EncryptedKeystore } from '@dn-labs/kadena-types/wallet';
+import type { HexString } from '@dn-labs/kadena-types/encoding';
 import { binToHex, hexToBin } from '../crypto';
 
 export const MIN_ITERATIONS = 10_000;
@@ -9,6 +9,25 @@ const IV_LENGTH = 12;
 const DERIVED_KEY_LENGTH = 256;
 const HASH = 'SHA-512';
 const ALGORITHM = 'AES-GCM';
+
+export interface KeystoreCipherParams {
+  readonly iv: HexString;
+}
+
+export interface KeystoreKdfParams {
+  readonly dklen: number;
+  readonly iterations: number;
+  readonly salt: HexString;
+  readonly prf: 'sha512';
+}
+
+export interface EncryptedKeystore {
+  readonly cipher: 'aes-256-gcm';
+  readonly ciphertext: HexString;
+  readonly cipherparams: KeystoreCipherParams;
+  readonly kdf: 'pbkdf2';
+  readonly kdfparams: KeystoreKdfParams;
+}
 
 export interface KeystoreEncryptOptions {
   readonly iterations?: number;

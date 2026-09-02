@@ -1,5 +1,7 @@
-import { SignatureWithHash } from '@dn-labs/kadena-types/signing';
-import { IKeyPair } from '@dn-labs/kadena-types/wallet';
+import {
+  SignatureWithHash,
+  type IKeyPair,
+} from '@dn-labs/kadena-types/signing';
 import { expect, test } from 'vitest';
 import { pactTestCommand } from '../../tests/mockdata/Pact';
 import { sign } from '../sign';

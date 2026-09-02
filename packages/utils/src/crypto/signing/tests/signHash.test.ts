@@ -1,6 +1,8 @@
 import type { Base64Url } from '@dn-labs/kadena-types/encoding';
-import type { SignatureWithHash } from '@dn-labs/kadena-types/signing';
-import type { IKeyPair } from '@dn-labs/kadena-types/wallet';
+import type {
+  IKeyPair,
+  SignatureWithHash,
+} from '@dn-labs/kadena-types/signing';
 import { expect, test } from 'vitest';
 import { signHash } from '../sign';
 
