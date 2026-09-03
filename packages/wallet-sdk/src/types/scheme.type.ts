@@ -104,6 +104,13 @@ export interface ISeedDeriver<
   getAccount(seed: Uint8Array, index?: number): IAccount;
 }
 
+export interface IHardwareTransport {}
+
+export type IDeviceDeriver<
+  TSource extends IHardwareTransport,
+  TPathParams extends IPathParams = IHardwarePathParams,
+> = IKeyDeriver<TSource, TPathParams, IPublicKey>;
+
 export interface IHDWalletScheme<
   TAlgorithm extends SignatureAlgorithm = SignatureAlgorithm,
   TPathParams extends IPathParams = IPathParams,
@@ -111,3 +118,12 @@ export interface IHDWalletScheme<
   extends
     IScheme<TAlgorithm, TPathParams, AlgorithmKeyPairMap[TAlgorithm]>,
     ISeedDeriver<TPathParams, AlgorithmKeyPairMap[TAlgorithm]> {}
+
+export interface IHardwareWalletScheme<
+  TSource extends IHardwareTransport,
+  TAlgorithm extends SignatureAlgorithm = SignatureAlgorithm,
+  TPathParams extends IPathParams = IHardwarePathParams,
+>
+  extends
+    IScheme<TAlgorithm, TPathParams, TSource>,
+    IDeviceDeriver<TSource, TPathParams> {}
