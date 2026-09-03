@@ -1,3 +1,5 @@
+export * from './BaseKadena.command';
+export * from './GetAppAndVersion.command';
 export * from './GetPublicKey.command';
 export * from './PromptPublicKey.command';
 export * from './SignHash.command';

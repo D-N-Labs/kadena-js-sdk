@@ -1,101 +1,118 @@
 import { ApduResponse } from '@ledgerhq/device-management-kit';
 import { describe, expect, test } from 'vitest';
-import {
-  SW_BAD_PARAM,
-  SW_CLA_NOT_SUPPORTED,
-  SW_CONDITIONS_NOT_SATISFIED,
-  SW_DEVICE_LOCKED,
-  SW_INS_NOT_SUPPORTED,
-  SW_USER_REJECTED,
-  SW_WRONG_LENGTH,
-  SW_WRONG_P1P2,
-} from '../constants';
-import {
-  handleKadenaApduError,
-  KadenaCommandError,
-  LedgerAppNotOpenError,
-  LedgerDeviceLockedError,
-  LedgerError,
-  LedgerInstructionNotSupportedError,
-  LedgerInvalidParameterError,
-  LedgerUserRejectedError,
-  mapStatusWordToError,
-} from '../errors';
+import { handleKadenaApduError, KadenaCommandError } from '../errors';
 
-describe('Ledger Errors', (): void => {
-  test('maps SW_USER_REJECTED to LedgerUserRejectedError', (): void => {
-    const error: LedgerError = mapStatusWordToError(SW_USER_REJECTED);
-    expect(error).toBeInstanceOf(LedgerUserRejectedError);
-    expect(error).toBeInstanceOf(LedgerError);
-    expect(error.statusCode).toBe(SW_USER_REJECTED);
-    expect(error.message).toContain('rejected');
+describe('KadenaCommandError and Ledger GlobalCommandError handling', (): void => {
+  test('direct construction with default and explicit tag', (): void => {
+    const errDefault = new KadenaCommandError({
+      errorCode: '6985',
+      message: 'Rejected',
+    });
+    expect(errDefault._tag).toBe('KadenaCommandError');
+    expect(errDefault.errorCode).toBe('6985');
+    expect(errDefault instanceof KadenaCommandError).toBeTruthy();
+
+    const errExplicit = new KadenaCommandError({
+      errorCode: '6700',
+      message: 'Wrong length',
+      tag: 'CustomTag',
+    });
+    expect(errExplicit._tag).toBe('CustomTag');
+    expect(errExplicit.errorCode).toBe('6700');
   });
 
-  test('maps SW_CLA_NOT_SUPPORTED to LedgerAppNotOpenError', (): void => {
-    const error: LedgerError = mapStatusWordToError(SW_CLA_NOT_SUPPORTED);
-    expect(error).toBeInstanceOf(LedgerAppNotOpenError);
-    expect(error.statusCode).toBe(SW_CLA_NOT_SUPPORTED);
-    expect(error.message).toContain('not open');
-  });
-
-  test('maps SW_DEVICE_LOCKED to LedgerDeviceLockedError', (): void => {
-    const error: LedgerError = mapStatusWordToError(SW_DEVICE_LOCKED);
-    expect(error).toBeInstanceOf(LedgerDeviceLockedError);
-    expect(error.statusCode).toBe(SW_DEVICE_LOCKED);
-    expect(error.message).toContain('locked');
-  });
-
-  test('maps SW_BAD_PARAM to LedgerInvalidParameterError', (): void => {
-    const error: LedgerError = mapStatusWordToError(SW_BAD_PARAM);
-    expect(error).toBeInstanceOf(LedgerInvalidParameterError);
-    expect(error.statusCode).toBe(SW_BAD_PARAM);
-  });
-
-  test('maps SW_INS_NOT_SUPPORTED to LedgerInstructionNotSupportedError', (): void => {
-    const error: LedgerError = mapStatusWordToError(SW_INS_NOT_SUPPORTED);
-    expect(error).toBeInstanceOf(LedgerInstructionNotSupportedError);
-    expect(error.statusCode).toBe(SW_INS_NOT_SUPPORTED);
-  });
-
-  test('maps SW_WRONG_LENGTH, SW_WRONG_P1P2, and SW_CONDITIONS_NOT_SATISFIED', (): void => {
-    const lenErr: LedgerError = mapStatusWordToError(SW_WRONG_LENGTH);
-    expect(lenErr).toBeInstanceOf(LedgerError);
-    expect(lenErr.statusCode).toBe(SW_WRONG_LENGTH);
-
-    const p1p2Err: LedgerError = mapStatusWordToError(SW_WRONG_P1P2);
-    expect(p1p2Err).toBeInstanceOf(LedgerError);
-    expect(p1p2Err.statusCode).toBe(SW_WRONG_P1P2);
-
-    const condErr: LedgerError = mapStatusWordToError(
-      SW_CONDITIONS_NOT_SATISFIED,
+  test('toString returns message', (): void => {
+    const err = new KadenaCommandError({
+      errorCode: '5515',
+      message: 'Ledger device is locked. Please unlock it with your PIN.',
+    });
+    expect(err.toString()).toBe(
+      'Ledger device is locked. Please unlock it with your PIN.',
     );
-    expect(condErr).toBeInstanceOf(LedgerError);
-    expect(condErr.statusCode).toBe(SW_CONDITIONS_NOT_SATISFIED);
+    expect(String(err)).toBe(
+      'Ledger device is locked. Please unlock it with your PIN.',
+    );
+    expect(`${err}`).toBe(
+      'Ledger device is locked. Please unlock it with your PIN.',
+    );
   });
 
-  test('maps unknown status codes to generic LedgerError', (): void => {
-    const error: LedgerError = mapStatusWordToError(0x6fff);
-    expect(error).toBeInstanceOf(LedgerError);
-    expect(error.statusCode).toBe(0x6fff);
-    expect(error.message).toContain('0x6FFF');
+  test('GlobalCommandError prototype toString patched to return message', (): void => {
+    const genericErr = new KadenaCommandError({
+      errorCode: '5515',
+      message: 'Device is locked.',
+    });
+    expect(String(genericErr)).toBe('Device is locked.');
+    expect(`${genericErr}`).toBe('Device is locked.');
   });
 
-  test('handleKadenaApduError handles known Kadena errors and global fallback', (): void => {
-    const kadenaErr = handleKadenaApduError(
+  test('handleKadenaApduError maps Kadena status codes to KadenaCommandError', (): void => {
+    const rejectApdu = new ApduResponse({
+      data: new Uint8Array(0),
+      statusCode: new Uint8Array([0x69, 0x85]),
+    });
+    const rejectErr: KadenaCommandError = handleKadenaApduError(rejectApdu);
+    expect(rejectErr instanceof KadenaCommandError).toBeTruthy();
+    expect(rejectErr.errorCode).toBe('6985');
+    expect(rejectErr.message).toContain('rejected');
+
+    const lockedApdu = new ApduResponse({
+      data: new Uint8Array(0),
+      statusCode: new Uint8Array([0x55, 0x15]),
+    });
+    const lockedErr: KadenaCommandError = handleKadenaApduError(lockedApdu);
+    expect(lockedErr instanceof KadenaCommandError).toBeTruthy();
+    expect(lockedErr.errorCode).toBe('5515');
+    expect(lockedErr.message).toContain('locked');
+
+    const appNotOpenApdu = new ApduResponse({
+      data: new Uint8Array(0),
+      statusCode: new Uint8Array([0x6e, 0x00]),
+    });
+    const appNotOpenErr: KadenaCommandError =
+      handleKadenaApduError(appNotOpenApdu);
+    expect(appNotOpenErr instanceof KadenaCommandError).toBeTruthy();
+    expect(appNotOpenErr.errorCode).toBe('6e00');
+    expect(appNotOpenErr.message).toContain('not open');
+
+    const paramErr: KadenaCommandError = handleKadenaApduError(
       new ApduResponse({
         data: new Uint8Array(0),
-        statusCode: new Uint8Array([0x69, 0x85]),
+        statusCode: new Uint8Array([0x6a, 0x80]),
       }),
     );
-    expect(kadenaErr).toBeInstanceOf(KadenaCommandError);
-    expect(kadenaErr.errorCode).toBe('6985');
+    expect(paramErr instanceof KadenaCommandError).toBeTruthy();
 
-    const globalErr = handleKadenaApduError(
+    const dataErr: KadenaCommandError = handleKadenaApduError(
       new ApduResponse({
         data: new Uint8Array(0),
-        statusCode: new Uint8Array([0x55, 0x01]),
+        statusCode: new Uint8Array([0x69, 0x84]),
       }),
     );
-    expect(globalErr).toBeDefined();
+    expect(dataErr instanceof KadenaCommandError).toBeTruthy();
+
+    const condErr: KadenaCommandError = handleKadenaApduError(
+      new ApduResponse({
+        data: new Uint8Array(0),
+        statusCode: new Uint8Array([0x69, 0x82]),
+      }),
+    );
+    expect(condErr instanceof KadenaCommandError).toBeTruthy();
+  });
+
+  test('handleKadenaApduError falls back to GlobalCommandErrorHandler on unknown status codes', (): void => {
+    const error: KadenaCommandError = handleKadenaApduError(
+      new ApduResponse({
+        data: new Uint8Array(0),
+        statusCode: new Uint8Array([0xaa, 0xbb]),
+      }),
+    );
+    expect(error).toBeDefined();
+    expect(error instanceof KadenaCommandError).toBeFalsy();
+    expect(error).not.toContain({
+      _tag: 'UnknownDeviceExchangeError',
+      originalError: { message: 'UnknownError', errorCode: 'aabb' },
+      message: 'Unexpected device exchange error happened.',
+    });
   });
 });

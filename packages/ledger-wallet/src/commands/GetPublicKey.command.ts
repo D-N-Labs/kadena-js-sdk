@@ -4,18 +4,22 @@ import {
   type Apdu,
   ApduBuilder,
   type ApduResponse,
-  type Command,
   type CommandResult,
   CommandResultFactory,
-  CommandUtils,
   InvalidStatusWordError,
 } from '@ledgerhq/device-management-kit';
-import { CLA_KADENA, INS_GET_PUBLIC_KEY } from '../constants';
-import { type KadenaCommandErrorCode, handleKadenaApduError } from '../errors';
+import {
+  CLA_KADENA,
+  INS_GET_PUBLIC_KEY,
+  INS_PROMPT_PUBLIC_KEY,
+} from '../constants';
+import type { KadenaCommandErrorCode } from '../errors';
 import { serializeBip32Path } from '../path';
+import { BaseKadenaCommand } from './BaseKadena.command';
 
 export interface GetPublicKeyCommandArgs {
   readonly path: string;
+  readonly prompt?: boolean;
 }
 
 export interface GetPublicKeyResult {
@@ -23,23 +27,21 @@ export interface GetPublicKeyResult {
   readonly address: string;
 }
 
-export class GetPublicKeyCommand implements Command<
+export class GetPublicKeyCommand extends BaseKadenaCommand<
   GetPublicKeyResult,
-  GetPublicKeyCommandArgs,
-  KadenaCommandErrorCode
+  GetPublicKeyCommandArgs
 > {
   public readonly name: string = 'GetPublicKeyCommand';
-  public readonly args: GetPublicKeyCommandArgs;
-
-  constructor(args: GetPublicKeyCommandArgs) {
-    this.args = args;
-  }
 
   public getApdu(): Apdu {
     const pathBuffer: Uint8Array = serializeBip32Path(this.args.path);
+    const ins: number = this.args.prompt
+      ? INS_PROMPT_PUBLIC_KEY
+      : INS_GET_PUBLIC_KEY;
+
     return new ApduBuilder({
       cla: CLA_KADENA,
-      ins: INS_GET_PUBLIC_KEY,
+      ins,
       p1: 0x00,
       p2: 0x00,
     })
@@ -47,16 +49,10 @@ export class GetPublicKeyCommand implements Command<
       .build();
   }
 
-  public parseResponse(
-    response: ApduResponse,
+  protected parseData(
+    data: Uint8Array,
+    _response: ApduResponse,
   ): CommandResult<GetPublicKeyResult, KadenaCommandErrorCode> {
-    if (!CommandUtils.isSuccessResponse(response)) {
-      return CommandResultFactory({
-        error: handleKadenaApduError(response),
-      });
-    }
-
-    const data: Uint8Array = response.data;
     let rawPublicKey: Uint8Array;
     let address: string;
 

@@ -6,10 +6,10 @@ import type {
   TransportFactory,
 } from '@ledgerhq/device-management-kit';
 import { describe, expect, test } from 'vitest';
-import type { BuildTransactionResult } from '../commands';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { LedgerWallet } from '../LedgerWallet';
-import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
+import type { BuildTransactionResult } from '../types';
+import { mockDmkTransportFactory, MockKadenaDevice } from './mock';
 
 describe('LedgerWallet', (): void => {
   async function createTestWallet(
@@ -23,26 +23,31 @@ describe('LedgerWallet', (): void => {
     const wallet: LedgerWallet = await createTestWallet();
     const version: GetAppAndVersionResponse = await wallet.getVersion();
     expect(version).toMatchObject({ name: 'Kadena', version: '1.2.0' });
-    expect(wallet.signer).toBeDefined();
   });
 
   test('retrieves public key directly for index 0 and custom index', async (): Promise<void> => {
     const wallet: LedgerWallet = await createTestWallet();
 
     const pk0: HexString = await wallet.getPublicKey();
-    const pk1: HexString = await wallet.getPublicKey(1);
+    const pk1: HexString = await wallet.getPublicKey({
+      index: 1,
+    });
     const pk2: HexString = await wallet.getPublicKey({ index: 2 });
+    const pkPromptOnly: HexString = await wallet.getPublicKey({
+      prompt: false,
+    });
 
     expect(pk0).toHaveLength(64);
     expect(pk1).toHaveLength(64);
     expect(pk2).toHaveLength(64);
+    expect(pkPromptOnly).toBe(pk0);
     expect(pk0).not.toBe(pk1);
   });
 
   test('creates IHardwareAccount with correct type and properties', async (): Promise<void> => {
     const wallet: LedgerWallet = await createTestWallet();
 
-    const account: IHardwareAccount = await wallet.getAccount(0);
+    const account: IHardwareAccount = await wallet.getAccount();
 
     expect(account.type).toBe('hardware');
     expect(account.index).toBe(0);
@@ -54,7 +59,7 @@ describe('LedgerWallet', (): void => {
   test('IHardwareAccount throws when attempting to export private key', async (): Promise<void> => {
     const wallet: LedgerWallet = await createTestWallet();
 
-    const account: IHardwareAccount = await wallet.getAccount(0);
+    const account: IHardwareAccount = await wallet.getAccount();
 
     expect((): void => {
       // @ts-expect-error getKeyPair does not exist on IHardwareAccount type, but testing runtime safeguard
@@ -65,7 +70,7 @@ describe('LedgerWallet', (): void => {
   test('IHardwareAccount signs payload and verifiably validates with verify()', async (): Promise<void> => {
     const wallet: LedgerWallet = await createTestWallet();
 
-    const account: IHardwareAccount = await wallet.getAccount(0);
+    const account: IHardwareAccount = await wallet.getAccount();
     const payload: string =
       '(transfer-create "k:sender" "k:receiver" (read-keyset "guard") 1)';
 
@@ -84,7 +89,7 @@ describe('LedgerWallet', (): void => {
 
     const payload: Uint8Array = new Uint8Array([10, 20, 30]);
     const sig: Uint8Array = await wallet.sign(payload, { index: 3 });
-    const pk: HexString = await wallet.getPublicKey(3);
+    const pk: HexString = await wallet.getPublicKey({ index: 3 });
 
     const isValid: boolean = wallet.verify(payload, sig, hexToBin(pk));
     expect(isValid).toBe(true);
@@ -94,7 +99,7 @@ describe('LedgerWallet', (): void => {
     const mockDev: MockKadenaDevice = new MockKadenaDevice();
     const wallet: LedgerWallet = await createTestWallet(mockDev);
 
-    const account: IHardwareAccount = await wallet.getAccount(0);
+    const account: IHardwareAccount = await wallet.getAccount();
 
     mockDev.simulateUserRejection = true;
     await expect(account.sign('payload')).rejects.toThrow();
@@ -136,9 +141,6 @@ describe('LedgerWallet', (): void => {
       await KadenaLedgerClient.createWithTransport(factory);
     const wallet: LedgerWallet = new LedgerWallet(client);
 
-    expect(wallet.client).toBe(client);
-    expect(wallet.scheme.id).toBe('kadena-ledger');
-
     const addr: { publicKey: HexString; address: string } =
       await wallet.verifyAddress({ pathParams: { index: 2 } });
     expect(addr.publicKey).toHaveLength(64);
@@ -163,28 +165,22 @@ describe('LedgerWallet', (): void => {
 
   test('guards against operations on closed wallet', async (): Promise<void> => {
     const wallet: LedgerWallet = await createTestWallet();
+    expect(wallet.isClosed).toBeFalsy();
 
     await wallet.close();
+    expect(wallet.isClosed).toBeTruthy();
 
     await expect(wallet.getVersion()).rejects.toThrow(
       'LedgerWallet has been closed.',
     );
-    await expect(wallet.getAccount(0)).rejects.toThrow(
+    await expect(wallet.getAccount()).rejects.toThrow(
       'LedgerWallet has been closed.',
     );
-    await expect(wallet.getPublicKey(0)).rejects.toThrow(
+    await expect(wallet.getPublicKey()).rejects.toThrow(
       'LedgerWallet has been closed.',
     );
     await expect(wallet.sign('test')).rejects.toThrow(
       'LedgerWallet has been closed.',
     );
-  });
-
-  test('exposes client, signer, and scheme getters', async (): Promise<void> => {
-    const wallet: LedgerWallet = await createTestWallet();
-
-    expect(wallet.client).toBeDefined();
-    expect(wallet.signer).toBeDefined();
-    expect(wallet.scheme.id).toBe('kadena-ledger');
   });
 });

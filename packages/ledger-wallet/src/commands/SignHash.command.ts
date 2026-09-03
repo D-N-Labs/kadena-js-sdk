@@ -2,28 +2,25 @@ import {
   type Apdu,
   ApduBuilder,
   type ApduResponse,
-  type Command,
   type CommandResult,
   CommandResultFactory,
-  CommandUtils,
   InvalidStatusWordError,
 } from '@ledgerhq/device-management-kit';
 import { CLA_KADENA, INS_SIGN_HASH } from '../constants';
-import { type KadenaCommandErrorCode, handleKadenaApduError } from '../errors';
+import type { KadenaCommandErrorCode } from '../errors';
 import { serializeBip32Path } from '../path';
+import { BaseKadenaCommand } from './BaseKadena.command';
 
 export interface SignHashCommandArgs {
   readonly path: string;
   readonly hash: Uint8Array;
 }
 
-export class SignHashCommand implements Command<
+export class SignHashCommand extends BaseKadenaCommand<
   Uint8Array,
-  SignHashCommandArgs,
-  KadenaCommandErrorCode
+  SignHashCommandArgs
 > {
   public readonly name: string = 'SignHashCommand';
-  public readonly args: SignHashCommandArgs;
 
   constructor(args: SignHashCommandArgs) {
     if (args.hash.length !== 32) {
@@ -31,7 +28,7 @@ export class SignHashCommand implements Command<
         `Invalid hash length (${args.hash.length} bytes). Expected 32 bytes.`,
       );
     }
-    this.args = args;
+    super(args);
   }
 
   public getApdu(): Apdu {
@@ -52,16 +49,10 @@ export class SignHashCommand implements Command<
       .build();
   }
 
-  public parseResponse(
-    response: ApduResponse,
+  protected parseData(
+    data: Uint8Array,
+    _response: ApduResponse,
   ): CommandResult<Uint8Array, KadenaCommandErrorCode> {
-    if (!CommandUtils.isSuccessResponse(response)) {
-      return CommandResultFactory({
-        error: handleKadenaApduError(response),
-      });
-    }
-
-    const data: Uint8Array = response.data;
     if (data.length !== 64) {
       return CommandResultFactory({
         error: new InvalidStatusWordError(

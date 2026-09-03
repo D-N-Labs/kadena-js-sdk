@@ -14,7 +14,7 @@ import {
   SW_INS_NOT_SUPPORTED,
   SW_OK,
   SW_USER_REJECTED,
-} from '../constants';
+} from '../../constants';
 
 export interface ApduExchangeRecord {
   readonly cla: number;

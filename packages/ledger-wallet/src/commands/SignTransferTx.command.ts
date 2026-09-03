@@ -4,46 +4,25 @@ import {
   type Apdu,
   ApduBuilder,
   type ApduResponse,
-  type Command,
   type CommandResult,
   CommandResultFactory,
-  CommandUtils,
   InvalidStatusWordError,
 } from '@ledgerhq/device-management-kit';
 import { CLA_KADENA, INS_SIGN_TRANSFER_TX } from '../constants';
-import { type KadenaCommandErrorCode, handleKadenaApduError } from '../errors';
+import type { KadenaCommandErrorCode } from '../errors';
 import { serializeBip32Path } from '../path';
+import type {
+  BuildTransactionResult,
+  TransferCrossChainTxParams,
+  TransferTxParams,
+} from '../types';
+import { BaseKadenaCommand } from './BaseKadena.command';
 
-// @todo change this to pact types
-export interface TransferTxParams {
-  readonly path?: string;
-  readonly namespace?: string;
-  readonly module?: string;
-  readonly recipient: string;
-  readonly amount: string | number;
-  readonly chainId: number;
-  readonly network: string;
-  readonly gasPrice?: string | number;
-  readonly gasLimit?: string | number;
-  readonly creationTime?: number;
-  readonly ttl?: string | number;
-  readonly nonce?: string;
-}
-
-export interface TransferCrossChainTxParams extends TransferTxParams {
-  readonly targetChain?: number;
-}
-
-// @todo change this to the pact command type
-export interface BuildTransactionResult {
-  readonly pubkey: HexString;
-  readonly signature: HexString;
-  readonly pact_command: {
-    readonly cmd: string;
-    readonly hash: string;
-    readonly sigs: Array<{ readonly sig: string }>;
-  };
-}
+export type {
+  BuildTransactionResult,
+  TransferCrossChainTxParams,
+  TransferTxParams,
+};
 
 export interface SignTransferTxCommandArgs {
   readonly params?: TransferTxParams;
@@ -105,7 +84,7 @@ export function buildTransferPayload(
   const nonce: string = params.nonce ?? '';
   const txTypeByte: Uint8Array = new Uint8Array([txType]);
 
-  const targetChain: number = params.targetChain ?? params.targetChain ?? 0;
+  const targetChain: number = params.targetChain ?? 0;
 
   const buffers: Uint8Array[] = [
     pathBuffer,
@@ -155,7 +134,7 @@ export function constructPactCommand(
   ).toString();
   const ttl: string = (params.ttl ?? '600').toString();
   const nonce: string = params.nonce ?? '';
-  const targetChain: number = params.targetChain ?? params.targetChain ?? 0;
+  const targetChain: number = params.targetChain ?? 0;
   const recipientChainId: string = targetChain.toString();
 
   let cmd: string = `{"networkId":"${params.network}"`;
@@ -196,17 +175,11 @@ export function constructPactCommand(
   };
 }
 
-export class SignTransferTxCommand implements Command<
+export class SignTransferTxCommand extends BaseKadenaCommand<
   BuildTransactionResult,
-  SignTransferTxCommandArgs,
-  KadenaCommandErrorCode
+  SignTransferTxCommandArgs
 > {
   public readonly name: string = 'SignTransferTxCommand';
-  public readonly args: SignTransferTxCommandArgs;
-
-  constructor(args: SignTransferTxCommandArgs) {
-    this.args = args;
-  }
 
   public getApdu(): Apdu {
     let payload: Uint8Array;
@@ -230,16 +203,10 @@ export class SignTransferTxCommand implements Command<
       .build();
   }
 
-  public parseResponse(
-    response: ApduResponse,
+  protected parseData(
+    data: Uint8Array,
+    _response: ApduResponse,
   ): CommandResult<BuildTransactionResult, KadenaCommandErrorCode> {
-    if (!CommandUtils.isSuccessResponse(response)) {
-      return CommandResultFactory({
-        error: handleKadenaApduError(response),
-      });
-    }
-
-    const data: Uint8Array = response.data;
     if (data.length < 96) {
       return CommandResultFactory({
         error: new InvalidStatusWordError(

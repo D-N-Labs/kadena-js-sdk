@@ -2,10 +2,8 @@ import {
   type Apdu,
   ApduBuilder,
   type ApduResponse,
-  type Command,
   type CommandResult,
   CommandResultFactory,
-  CommandUtils,
   InvalidStatusWordError,
 } from '@ledgerhq/device-management-kit';
 import {
@@ -14,8 +12,9 @@ import {
   P1_FIRST_CHUNK,
   P1_LAST_CHUNK,
 } from '../constants';
-import { type KadenaCommandErrorCode, handleKadenaApduError } from '../errors';
+import type { KadenaCommandErrorCode } from '../errors';
 import { serializeBip32Path } from '../path';
+import { BaseKadenaCommand } from './BaseKadena.command';
 
 export interface SignTxCommandArgs {
   readonly path?: string;
@@ -45,17 +44,11 @@ export function buildTxPayload(
   return payload;
 }
 
-export class SignTxCommand implements Command<
+export class SignTxCommand extends BaseKadenaCommand<
   Uint8Array,
-  SignTxCommandArgs,
-  KadenaCommandErrorCode
+  SignTxCommandArgs
 > {
   public readonly name: string = 'SignTxCommand';
-  public readonly args: SignTxCommandArgs;
-
-  constructor(args: SignTxCommandArgs) {
-    this.args = args;
-  }
 
   public getApdu(): Apdu {
     let payload: Uint8Array;
@@ -80,16 +73,10 @@ export class SignTxCommand implements Command<
       .build();
   }
 
-  public parseResponse(
-    response: ApduResponse,
+  protected parseData(
+    data: Uint8Array,
+    _response: ApduResponse,
   ): CommandResult<Uint8Array, KadenaCommandErrorCode> {
-    if (!CommandUtils.isSuccessResponse(response)) {
-      return CommandResultFactory({
-        error: handleKadenaApduError(response),
-      });
-    }
-
-    const data: Uint8Array = response.data;
     if (data.length !== 64) {
       return CommandResultFactory({
         error: new InvalidStatusWordError(

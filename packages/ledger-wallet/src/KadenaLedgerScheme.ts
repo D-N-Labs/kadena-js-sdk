@@ -9,17 +9,14 @@ import {
   KADENA_ADDRESS_PREFIX,
   KADENA_KIP0026_PATH_REGEX,
   MAX_HARDENED_INDEX,
-  type IHardwareConnection,
   type IHardwarePathParams,
   type IHardwareWalletScheme,
   type SchemeId,
 } from '@dn-labs/wallet-sdk';
-import {
-  KadenaLedgerClient,
-  type KadenaClientConnection,
-} from './KadenaLedgerClient';
+import { KadenaLedgerClient } from './KadenaLedgerClient';
 
 export class KadenaLedgerScheme implements IHardwareWalletScheme<
+  KadenaLedgerClient,
   SignatureAlgorithm.Ed25519,
   IHardwarePathParams
 > {
@@ -56,12 +53,9 @@ export class KadenaLedgerScheme implements IHardwareWalletScheme<
   }
 
   public async deriveKeyPair(
-    connection: IHardwareConnection,
+    client: KadenaLedgerClient,
     pathOrParams: string | IHardwarePathParams,
   ): Promise<IPublicKey> {
-    const client: KadenaLedgerClient = new KadenaLedgerClient(
-      connection.transport as KadenaClientConnection,
-    );
     const path: string =
       typeof pathOrParams === 'string'
         ? pathOrParams
@@ -82,11 +76,8 @@ export class KadenaLedgerScheme implements IHardwareWalletScheme<
 
   public async sign(
     message: Uint8Array | string,
-    connection: IHardwareConnection,
+    client: KadenaLedgerClient,
   ): Promise<Uint8Array> {
-    const client: KadenaLedgerClient = new KadenaLedgerClient(
-      connection.transport as KadenaClientConnection,
-    );
     const path: string = `m/44'/${CoinType.Kadena.toString()}'/0'`;
     const msgBytes: Uint8Array =
       typeof message === 'string' ? new TextEncoder().encode(message) : message;

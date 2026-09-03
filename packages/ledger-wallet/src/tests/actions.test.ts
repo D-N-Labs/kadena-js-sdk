@@ -6,12 +6,13 @@ import {
 import { firstValueFrom, toArray } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  GetAppAndVersionAction,
   GetPublicKeyAction,
   OpenKadenaAppAction,
   SignHashAction,
   SignTransactionAction,
 } from '../actions';
-import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
+import { mockDmkTransportFactory, MockKadenaDevice } from './mock';
 
 describe('Kadena DMK DeviceActions', () => {
   let mockDevice: MockKadenaDevice;
@@ -268,6 +269,69 @@ describe('Kadena DMK DeviceActions', () => {
       expect(typeof cancel).toBe('function');
       cancel();
     });
+  });
+
+  describe('GetAppAndVersionAction', () => {
+    it('executes version inquiry flow and emits pending and completed states', async () => {
+      const action: GetAppAndVersionAction = new GetAppAndVersionAction();
+
+      const { observable } = dmk.executeDeviceAction({
+        sessionId,
+        deviceAction: action,
+      });
+
+      const states = await firstValueFrom(observable.pipe(toArray()));
+      expect(states.length).toBeGreaterThanOrEqual(2);
+
+      const pendingState = states.find(
+        (s) => s.status === DeviceActionStatus.Pending,
+      );
+      expect(pendingState).toBeDefined();
+      expect(
+        pendingState?.intermediateValue?.requiredUserInteraction,
+      ).toContain('Querying app and version');
+
+      const completedState = states.find(
+        (s) => s.status === DeviceActionStatus.Completed,
+      );
+      expect(completedState).toBeDefined();
+      if (
+        completedState &&
+        completedState.status === DeviceActionStatus.Completed
+      ) {
+        expect(completedState.output.name).toBe('Kadena');
+        expect(completedState.output.version).toBe('1.2.0');
+      }
+    });
+
+    it('emits error state on device error', async () => {
+      mockDevice.simulateDeviceLocked = true;
+      const action: GetAppAndVersionAction = new GetAppAndVersionAction();
+
+      const { observable } = dmk.executeDeviceAction({
+        sessionId,
+        deviceAction: action,
+      });
+
+      const states = await firstValueFrom(observable.pipe(toArray()));
+      const errorState = states.find(
+        (s) => s.status === DeviceActionStatus.Error,
+      );
+      expect(errorState).toBeDefined();
+      expect(errorState?.error).toBeDefined();
+    });
+
+    it('supports cancellation before execution', () => {
+      const action: GetAppAndVersionAction = new GetAppAndVersionAction();
+
+      const { cancel } = dmk.executeDeviceAction({
+        sessionId,
+        deviceAction: action,
+      });
+
+      expect(typeof cancel).toBe('function');
+      cancel();
+    });
 
     it('catches unexpected exceptions during execution across all device actions', async () => {
       const failingApi: any = {
@@ -308,6 +372,13 @@ describe('Kadena DMK DeviceActions', () => {
       const r4 = a4._execute(failingApi);
       const s4 = await firstValueFrom(r4.observable.pipe(toArray()));
       expect(s4.some((s: any) => s.status === DeviceActionStatus.Error)).toBe(
+        true,
+      );
+
+      const a5: GetAppAndVersionAction = new GetAppAndVersionAction();
+      const r5 = a5._execute(failingApi);
+      const s5 = await firstValueFrom(r5.observable.pipe(toArray()));
+      expect(s5.some((s: any) => s.status === DeviceActionStatus.Error)).toBe(
         true,
       );
     });

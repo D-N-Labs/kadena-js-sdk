@@ -9,7 +9,7 @@ import { describe, expect, test } from 'vitest';
 import type { BuildTransactionResult, GetPublicKeyResult } from '../commands';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { LedgerWallet } from '../LedgerWallet';
-import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
+import { mockDmkTransportFactory, MockKadenaDevice } from './mock';
 
 describe('Ledger Kadena Integration Suite', (): void => {
   async function createClient(
@@ -151,7 +151,9 @@ describe('Ledger Kadena Integration Suite', (): void => {
   describe('Ledger Hardware Account Seam', (): void => {
     test('creates standard IHardwareAccount matching wallet-sdk interface', async (): Promise<void> => {
       const wallet: LedgerWallet = await createWallet();
-      const account: IHardwareAccount = await wallet.getAccount(1);
+      const account: IHardwareAccount = await wallet.getAccount({
+        index: 1,
+      });
 
       expect(account.type).toBe('hardware');
       expect(account.index).toBe(1);
@@ -174,7 +176,9 @@ describe('Ledger Kadena Integration Suite', (): void => {
     test('supports verifyAddress directly from LedgerWallet', async (): Promise<void> => {
       const wallet: LedgerWallet = await createWallet();
       const result: { publicKey: HexString; address: string } =
-        await wallet.verifyAddress(2);
+        await wallet.verifyAddress({
+          index: 2,
+        });
       expect(result.address).toBe(`k:${result.publicKey}`);
     });
   });
@@ -201,7 +205,7 @@ describe('Ledger Kadena Integration Suite', (): void => {
       mockDev.simulateDeviceLocked = true;
       const wallet: LedgerWallet = await createWallet(mockDev);
 
-      await expect(wallet.getPublicKey(0)).rejects.toThrow();
+      await expect(wallet.getPublicKey()).rejects.toThrow();
     });
   });
 

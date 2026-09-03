@@ -1,7 +1,6 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
 import type {
   IHardwareAccount,
-  IHardwarePathParams,
   IHardwareWalletScheme,
 } from '@dn-labs/wallet-sdk';
 import { HardwareAccountBuilder } from '@dn-labs/wallet-sdk';
@@ -9,67 +8,35 @@ import type {
   GetAppAndVersionResponse,
   TransportFactory,
 } from '@ledgerhq/device-management-kit';
+import { KadenaLedgerClient } from './KadenaLedgerClient';
+import { KadenaLedgerScheme } from './KadenaLedgerScheme';
 import type {
   BuildTransactionResult,
+  LedgerDerivationOptions,
   TransferCrossChainTxParams,
   TransferTxParams,
-} from './commands';
-import {
-  type KadenaClientConnection,
-  KadenaLedgerClient,
-} from './KadenaLedgerClient';
-import { KadenaLedgerScheme } from './KadenaLedgerScheme';
-import { KadenaSigner } from './signer';
-
-export interface LedgerDerivationOptions {
-  readonly index?: number;
-  readonly prompt?: boolean;
-  readonly pathParams?: IHardwarePathParams;
-}
-
-export type {
-  BuildTransactionResult,
-  GetAppAndVersionResponse,
-  TransferCrossChainTxParams,
-  TransferTxParams,
-};
+} from './types';
 
 export class LedgerWallet {
   readonly #client: KadenaLedgerClient;
-  readonly #scheme: IHardwareWalletScheme;
+  readonly #scheme: IHardwareWalletScheme<KadenaLedgerClient>;
   private _closed: boolean = false;
 
   constructor(
-    connection: KadenaClientConnection | KadenaLedgerClient,
-    scheme: IHardwareWalletScheme = new KadenaLedgerScheme(),
+    client: KadenaLedgerClient,
+    scheme: IHardwareWalletScheme<KadenaLedgerClient> = new KadenaLedgerScheme(),
   ) {
-    if (connection instanceof KadenaLedgerClient) {
-      this.#client = connection;
-    } else {
-      this.#client = new KadenaLedgerClient(connection);
-    }
+    this.#client = client;
     this.#scheme = scheme;
   }
 
   public static async fromTransport(
     transportFactory: TransportFactory,
-    scheme: IHardwareWalletScheme = new KadenaLedgerScheme(),
+    scheme: IHardwareWalletScheme<KadenaLedgerClient> = new KadenaLedgerScheme(),
   ): Promise<LedgerWallet> {
     const client: KadenaLedgerClient =
       await KadenaLedgerClient.createWithTransport(transportFactory);
     return new LedgerWallet(client, scheme);
-  }
-
-  public get client(): KadenaLedgerClient {
-    return this.#client;
-  }
-
-  public get signer(): KadenaSigner | undefined {
-    return this.#client.signer;
-  }
-
-  public get scheme(): IHardwareWalletScheme {
-    return this.#scheme;
   }
 
   private assertNotClosed(): void {
@@ -84,11 +51,11 @@ export class LedgerWallet {
   }
 
   public async getPublicKey(
-    indexOrOptions?: number | LedgerDerivationOptions,
+    options?: LedgerDerivationOptions,
   ): Promise<HexString> {
     this.assertNotClosed();
     const { index, prompt }: { index: number; prompt: boolean } =
-      this.resolveOptions(indexOrOptions);
+      this.resolveOptions(options);
     const path: string = this.#scheme.buildPath({ index });
     const { publicKey }: { publicKey: HexString } =
       await this.#client.getPublicKey(path, prompt);
@@ -96,20 +63,20 @@ export class LedgerWallet {
   }
 
   public async verifyAddress(
-    indexOrOptions?: number | LedgerDerivationOptions,
+    options?: LedgerDerivationOptions,
   ): Promise<{ publicKey: HexString; address: string }> {
     this.assertNotClosed();
-    const { index }: { index: number } = this.resolveOptions(indexOrOptions);
+    const { index }: { index: number } = this.resolveOptions(options);
     const path: string = this.#scheme.buildPath({ index });
     return this.#client.verifyAddress(path);
   }
 
   public async getAccount(
-    indexOrOptions?: number | LedgerDerivationOptions,
+    options?: LedgerDerivationOptions,
   ): Promise<IHardwareAccount> {
     this.assertNotClosed();
     const { index, prompt }: { index: number; prompt: boolean } =
-      this.resolveOptions(indexOrOptions);
+      this.resolveOptions(options);
     const path: string = this.#scheme.buildPath({ index });
     const { publicKey }: { publicKey: HexString } =
       await this.#client.getPublicKey(path, prompt);
@@ -181,20 +148,18 @@ export class LedgerWallet {
     await this.#client.close();
   }
 
-  private resolveOptions(indexOrOptions?: number | LedgerDerivationOptions): {
+  public get isClosed(): boolean {
+    return this._closed;
+  }
+
+  private resolveOptions(options?: LedgerDerivationOptions): {
     index: number;
     prompt: boolean;
   } {
-    if (typeof indexOrOptions === 'number') {
+    if (options) {
       return {
-        index: indexOrOptions,
-        prompt: false,
-      };
-    }
-    if (typeof indexOrOptions === 'object' && indexOrOptions !== null) {
-      return {
-        index: indexOrOptions.pathParams?.index ?? indexOrOptions.index ?? 0,
-        prompt: indexOrOptions.prompt ?? false,
+        index: options.pathParams?.index ?? options.index ?? 0,
+        prompt: options.prompt ?? false,
       };
     }
     return {
