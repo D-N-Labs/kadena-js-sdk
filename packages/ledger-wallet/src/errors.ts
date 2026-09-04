@@ -5,7 +5,11 @@ import {
   type CommandErrors,
   DeviceExchangeError,
   GlobalCommandErrorHandler,
+  InvalidArgumentError,
+  InvalidResponseFormatError,
+  InvalidStatusWordError,
   isCommandErrorCode,
+  UnknownDeviceExchangeError,
 } from '@ledgerhq/device-management-kit';
 
 export type KadenaCommandErrorCode =
@@ -106,4 +110,37 @@ export function handleKadenaApduError(
   }
 
   return GlobalCommandErrorHandler.handle(response) as KadenaCommandError;
+}
+
+export function normalizeKadenaError(
+  err:
+    | KadenaCommandError
+    | DeviceExchangeError<unknown | void>
+    | InvalidResponseFormatError
+    | InvalidStatusWordError
+    | InvalidArgumentError
+    | UnknownDeviceExchangeError,
+): KadenaCommandError {
+  if (
+    err &&
+    typeof err === 'object' &&
+    'errorCode' in err &&
+    typeof (err as { errorCode: unknown }).errorCode === 'string'
+  ) {
+    const code: string = (err as { errorCode: string }).errorCode;
+    if (isCommandErrorCode(code, KADENA_COMMAND_ERRORS)) {
+      const errorDef = KADENA_COMMAND_ERRORS[code];
+      return new KadenaCommandError({
+        errorCode: code,
+        message: errorDef.message,
+        tag: errorDef.tag,
+        originalError: err,
+      });
+    }
+  }
+  return new KadenaCommandError({
+    errorCode: '5223',
+    message: 'Unknown error',
+    originalError: err,
+  });
 }
