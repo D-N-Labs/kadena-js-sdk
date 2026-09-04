@@ -6,12 +6,7 @@ import {
   CommandResultFactory,
   InvalidStatusWordError,
 } from '@ledgerhq/device-management-kit';
-import {
-  CLA_KADENA,
-  INS_SIGN_TX,
-  P1_FIRST_CHUNK,
-  P1_LAST_CHUNK,
-} from '../constants';
+import { CLA_KADENA, INS_SIGN_TX } from '../constants';
 import type { KadenaCommandErrorCode } from '../errors';
 import { serializeBip32Path } from '../path';
 import { BaseKadenaCommand } from './BaseKadena.command';
@@ -60,8 +55,7 @@ export class SignTxCommand extends BaseKadenaCommand<
       payload = new Uint8Array(0);
     }
 
-    const p1: number =
-      this.args.p1 ?? (payload.length > 0 ? P1_LAST_CHUNK : P1_FIRST_CHUNK);
+    const p1: number = this.args.p1 ?? 0x00;
 
     return new ApduBuilder({
       cla: CLA_KADENA,

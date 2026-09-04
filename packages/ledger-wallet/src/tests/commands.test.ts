@@ -2,15 +2,12 @@ import {
   type Apdu,
   ApduResponse,
   type CommandResult,
-  type GetAppAndVersionResponse,
   isSuccessCommandResult,
 } from '@ledgerhq/device-management-kit';
 import { describe, expect, it } from 'vitest';
 import {
-  GetAppAndVersionCommand,
   GetPublicKeyCommand,
   GetPublicKeyResult,
-  PromptPublicKeyCommand,
   SignHashCommand,
   SignTransferTxCommand,
   SignTxCommand,
@@ -41,7 +38,7 @@ function makeApduResponse(
 }
 
 describe('Kadena DMK Custom Commands', (): void => {
-  describe('GetPublicKeyCommand & PromptPublicKeyCommand', (): void => {
+  describe('GetPublicKeyCommand', (): void => {
     it('creates correct APDU for silent get public key', (): void => {
       const command: GetPublicKeyCommand = new GetPublicKeyCommand({
         path: "m/44'/626'/0'",
@@ -53,8 +50,9 @@ describe('Kadena DMK Custom Commands', (): void => {
     });
 
     it('creates correct APDU for prompt verify address', (): void => {
-      const command: PromptPublicKeyCommand = new PromptPublicKeyCommand({
+      const command: GetPublicKeyCommand = new GetPublicKeyCommand({
         path: "m/44'/626'/0'",
+        prompt: true,
       });
       const apdu: Apdu = command.getApdu();
       expect(apdu.cla).toBe(CLA_KADENA);
@@ -121,9 +119,10 @@ describe('Kadena DMK Custom Commands', (): void => {
       }
     });
 
-    it('handles PromptPublicKeyCommand length-prefixed and raw responses', (): void => {
-      const command: PromptPublicKeyCommand = new PromptPublicKeyCommand({
+    it('handles GetPublicKeyCommand with prompt: true', (): void => {
+      const command: GetPublicKeyCommand = new GetPublicKeyCommand({
         path: "m/44'/626'/0'",
+        prompt: true,
       });
       const pubKey: Uint8Array = new Uint8Array(32).fill(0x22);
       const address: Uint8Array = new TextEncoder().encode('k:addr');
@@ -249,7 +248,7 @@ describe('Kadena DMK Custom Commands', (): void => {
 
       expect(apdu.cla).toBe(CLA_KADENA);
       expect(apdu.ins).toBe(INS_SIGN_TX);
-      expect(apdu.p1).toBe(0x80); // single chunk
+      expect(apdu.p1).toBe(0x00);
       expect(apdu.data.length).toBeGreaterThan(17);
     });
 
@@ -461,111 +460,6 @@ describe('Kadena DMK Custom Commands', (): void => {
         makeApduResponse(new Uint8Array(0), SW_USER_REJECTED),
       );
       expect(isSuccessCommandResult(resError)).toBe(false);
-    });
-  });
-
-  describe('GetAppAndVersionCommand', (): void => {
-    it('creates correct APDU for BOLOS get app & version', (): void => {
-      const command: GetAppAndVersionCommand = new GetAppAndVersionCommand();
-      const apdu: Apdu = command.getApdu();
-      expect(apdu.cla).toBe(0xb0);
-      expect(apdu.ins).toBe(0x01);
-      expect(apdu.p1).toBe(0x00);
-      expect(apdu.p2).toBe(0x00);
-    });
-
-    it('parses standard BOLOS response format without flags', (): void => {
-      const command: GetAppAndVersionCommand = new GetAppAndVersionCommand();
-      const nameBytes: Uint8Array = new TextEncoder().encode('Kadena');
-      const versionBytes: Uint8Array = new TextEncoder().encode('1.2.0');
-
-      const data: Uint8Array = new Uint8Array(
-        1 + 1 + nameBytes.length + 1 + versionBytes.length,
-      );
-      data[0] = 0x01; // format
-      data[1] = nameBytes.length;
-      data.set(nameBytes, 2);
-      data[2 + nameBytes.length] = versionBytes.length;
-      data.set(versionBytes, 3 + nameBytes.length);
-
-      const response: ApduResponse = makeApduResponse(data, SW_OK);
-      const result: CommandResult<
-        GetAppAndVersionResponse,
-        KadenaCommandErrorCode
-      > = command.parseResponse(response);
-
-      expect(isSuccessCommandResult(result)).toBe(true);
-      if (isSuccessCommandResult(result)) {
-        expect(result.data.name).toBe('Kadena');
-        expect(result.data.version).toBe('1.2.0');
-        expect(result.data.flags).toBeUndefined();
-      }
-    });
-
-    it('parses standard BOLOS response format with flags', (): void => {
-      const command: GetAppAndVersionCommand = new GetAppAndVersionCommand();
-      const nameBytes: Uint8Array = new TextEncoder().encode('Kadena');
-      const versionBytes: Uint8Array = new TextEncoder().encode('1.2.0');
-      const flagBytes: Uint8Array = new Uint8Array([0x01, 0x02]);
-
-      const data: Uint8Array = new Uint8Array(
-        1 + 1 + nameBytes.length + 1 + versionBytes.length + 1 + flagBytes.length,
-      );
-      data[0] = 0x01; // format
-      data[1] = nameBytes.length;
-      data.set(nameBytes, 2);
-      data[2 + nameBytes.length] = versionBytes.length;
-      data.set(versionBytes, 3 + nameBytes.length);
-      const flagOffset: number = 3 + nameBytes.length + versionBytes.length;
-      data[flagOffset] = flagBytes.length;
-      data.set(flagBytes, flagOffset + 1);
-
-      const response: ApduResponse = makeApduResponse(data, SW_OK);
-      const result: CommandResult<
-        GetAppAndVersionResponse,
-        KadenaCommandErrorCode
-      > = command.parseResponse(response);
-
-      expect(isSuccessCommandResult(result)).toBe(true);
-      if (isSuccessCommandResult(result)) {
-        expect(result.data.name).toBe('Kadena');
-        expect(result.data.version).toBe('1.2.0');
-        expect(result.data.flags).toEqual(flagBytes);
-      }
-    });
-
-    it('returns error result if format byte is not 1', (): void => {
-      const command: GetAppAndVersionCommand = new GetAppAndVersionCommand();
-      const data: Uint8Array = new Uint8Array([0x02, 0x04, 0x54, 0x65, 0x73, 0x74]);
-
-      const response: ApduResponse = makeApduResponse(data, SW_OK);
-      const result: CommandResult<
-        GetAppAndVersionResponse,
-        KadenaCommandErrorCode
-      > = command.parseResponse(response);
-
-      expect(isSuccessCommandResult(result)).toBe(false);
-      if (!isSuccessCommandResult(result)) {
-        expect(result.error).toBeInstanceOf(KadenaCommandError);
-      }
-    });
-
-    it('returns unified KadenaCommandError on device error', (): void => {
-      const command: GetAppAndVersionCommand = new GetAppAndVersionCommand();
-      const response: ApduResponse = makeApduResponse(
-        new Uint8Array(0),
-        SW_DEVICE_LOCKED,
-      );
-      const result: CommandResult<
-        GetAppAndVersionResponse,
-        KadenaCommandErrorCode
-      > = command.parseResponse(response);
-
-      expect(isSuccessCommandResult(result)).toBe(false);
-      if (!isSuccessCommandResult(result)) {
-        expect(result.error).toBeInstanceOf(KadenaCommandError);
-        expect((result.error as KadenaCommandError).errorCode).toBe('5515');
-      }
     });
   });
 });

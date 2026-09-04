@@ -9,7 +9,7 @@ import type { TransportFactory } from '@ledgerhq/device-management-kit';
 import { describe, expect, test } from 'vitest';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { KadenaLedgerScheme } from '../KadenaLedgerScheme';
-import { mockDmkTransportFactory, MockKadenaDevice } from './mock';
+import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
 
 describe('KadenaLedgerScheme', (): void => {
   const scheme: KadenaLedgerScheme = new KadenaLedgerScheme();

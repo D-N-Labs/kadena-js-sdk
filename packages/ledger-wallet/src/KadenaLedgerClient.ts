@@ -2,11 +2,13 @@ import { hexToBin } from '@dn-labs/kadena-utils/crypto';
 import type { IHardwareTransport } from '@dn-labs/wallet-sdk';
 import {
   ApduResponse,
+  type Command,
   type CommandResult,
   type DeviceManagementKit,
   DeviceManagementKitBuilder,
   type DeviceSessionId,
   type DiscoveredDevice,
+  GetAppAndVersionCommand,
   type GetAppAndVersionResponse,
   isSuccessCommandResult,
   type TransportFactory,
@@ -15,10 +17,8 @@ import { firstValueFrom } from 'rxjs';
 import {
   buildTransferPayload,
   buildTxPayload,
-  GetAppAndVersionCommand,
   GetPublicKeyCommand,
   type GetPublicKeyResult,
-  PromptPublicKeyCommand,
   SignHashCommand,
   SignTransferTxCommand,
   SignTxCommand,
@@ -27,9 +27,8 @@ import {
   INS_SIGN_TRANSFER_TX,
   INS_SIGN_TX,
   MAX_APDU_PAYLOAD_SIZE,
-  P1_LAST_CHUNK,
 } from './constants';
-import type { KadenaCommandErrorCode } from './errors';
+import { type KadenaCommandErrorCode, normalizeKadenaError } from './errors';
 import type {
   BuildTransactionResult,
   TransferCrossChainTxParams,
@@ -37,7 +36,7 @@ import type {
 } from './types';
 import { streamChunkedApdu } from './utils/apduStreamer';
 
-export type KadenaClientConnection = {
+export type KadenaClientOptions = {
   dmk: DeviceManagementKit;
   sessionId: DeviceSessionId;
 };
@@ -46,9 +45,9 @@ export class KadenaLedgerClient implements IHardwareTransport {
   readonly #dmk: DeviceManagementKit;
   readonly #sessionId: DeviceSessionId;
 
-  constructor(connection: KadenaClientConnection) {
-    this.#dmk = connection.dmk;
-    this.#sessionId = connection.sessionId;
+  constructor(options: KadenaClientOptions) {
+    this.#dmk = options.dmk;
+    this.#sessionId = options.sessionId;
   }
 
   public static async createWithTransport(
@@ -69,16 +68,14 @@ export class KadenaLedgerClient implements IHardwareTransport {
   }
 
   public async getVersion(): Promise<GetAppAndVersionResponse> {
-    const result: CommandResult<
-      GetAppAndVersionResponse,
-      KadenaCommandErrorCode
-    > = await this.#dmk.sendCommand({
-      sessionId: this.#sessionId,
-      command: new GetAppAndVersionCommand(),
-    });
+    const result: CommandResult<GetAppAndVersionResponse> =
+      await this.#dmk.sendCommand({
+        sessionId: this.#sessionId,
+        command: new GetAppAndVersionCommand(),
+      });
 
     if (!isSuccessCommandResult(result)) {
-      throw result.error;
+      throw normalizeKadenaError(result.error);
     }
     return result.data;
   }
@@ -87,14 +84,10 @@ export class KadenaLedgerClient implements IHardwareTransport {
     path: string,
     prompt: boolean = false,
   ): Promise<GetPublicKeyResult> {
-    const command: PromptPublicKeyCommand | GetPublicKeyCommand = prompt
-      ? new PromptPublicKeyCommand({ path })
-      : new GetPublicKeyCommand({ path });
-
     const result: CommandResult<GetPublicKeyResult, KadenaCommandErrorCode> =
       await this.#dmk.sendCommand({
         sessionId: this.#sessionId,
-        command,
+        command: new GetPublicKeyCommand({ path, prompt }),
       });
 
     if (!isSuccessCommandResult(result)) {
@@ -162,41 +155,13 @@ export class KadenaLedgerClient implements IHardwareTransport {
     path: string,
     tx: Uint8Array | string,
   ): Promise<Uint8Array> {
-    const fullPayload: Uint8Array = buildTxPayload(path, tx);
-
-    if (fullPayload.length <= MAX_APDU_PAYLOAD_SIZE) {
-      const result: CommandResult<Uint8Array, KadenaCommandErrorCode> =
-        await this.#dmk.sendCommand({
-          sessionId: this.#sessionId,
-          command: new SignTxCommand({ path, tx, p1: P1_LAST_CHUNK }),
-        });
-
-      if (!isSuccessCommandResult(result)) {
-        throw result.error;
-      }
-      return result.data;
-    }
-
-    const finalResponse: ApduResponse = await streamChunkedApdu(
-      (apdu: Uint8Array): Promise<ApduResponse> =>
-        this.#dmk.sendApdu({
-          sessionId: this.#sessionId,
-          apdu,
-        }),
-      {
-        ins: INS_SIGN_TX,
-        payload: fullPayload,
-      },
-    );
-
-    const command: SignTxCommand = new SignTxCommand({ path, tx });
-    const result: CommandResult<Uint8Array, KadenaCommandErrorCode> =
-      command.parseResponse(finalResponse);
-
-    if (!isSuccessCommandResult(result)) {
-      throw result.error;
-    }
-    return result.data;
+    return this.#executeChunkedCommand<Uint8Array>({
+      ins: INS_SIGN_TX,
+      payload: buildTxPayload(path, tx),
+      singleChunkCommand: new SignTxCommand({ path, tx, p1: 0x00 }),
+      parseCommand: new SignTxCommand({ path, tx }),
+      getP1: (): number => 0x00,
+    });
   }
 
   public async signTransferTx(
@@ -232,27 +197,24 @@ export class KadenaLedgerClient implements IHardwareTransport {
   }
 
   public async close(): Promise<void> {
-    await this.#dmk.disconnect({ sessionId: this.#sessionId });
+    await this.#dmk.disconnect({
+      sessionId: this.#sessionId,
+    });
   }
 
-  private async _signTxInternal(
-    params: TransferCrossChainTxParams,
-    txType: number,
-  ): Promise<BuildTransactionResult> {
-    const payload: Uint8Array = buildTransferPayload(params, txType);
-
-    if (payload.length <= MAX_APDU_PAYLOAD_SIZE) {
-      const result: CommandResult<
-        BuildTransactionResult,
-        KadenaCommandErrorCode
-      > = await this.#dmk.sendCommand({
-        sessionId: this.#sessionId,
-        command: new SignTransferTxCommand({
-          params,
-          txType,
-          p1: 0x00,
-        }),
-      });
+  async #executeChunkedCommand<T>(options: {
+    readonly ins: number;
+    readonly payload: Uint8Array;
+    readonly singleChunkCommand: Command<T, unknown, KadenaCommandErrorCode>;
+    readonly parseCommand: Command<T, unknown, KadenaCommandErrorCode>;
+    readonly getP1?: (isLast: boolean) => number;
+  }): Promise<T> {
+    if (options.payload.length <= MAX_APDU_PAYLOAD_SIZE) {
+      const result: CommandResult<T, KadenaCommandErrorCode> =
+        await this.#dmk.sendCommand({
+          sessionId: this.#sessionId,
+          command: options.singleChunkCommand,
+        });
 
       if (!isSuccessCommandResult(result)) {
         throw result.error;
@@ -267,24 +229,35 @@ export class KadenaLedgerClient implements IHardwareTransport {
           apdu,
         }),
       {
-        ins: INS_SIGN_TRANSFER_TX,
-        payload,
-        getP1: (): number => 0x00,
+        ins: options.ins,
+        payload: options.payload,
+        getP1: options.getP1,
       },
     );
 
-    const command: SignTransferTxCommand = new SignTransferTxCommand({
-      params,
-      txType,
-    });
-    const result: CommandResult<
-      BuildTransactionResult,
-      KadenaCommandErrorCode
-    > = command.parseResponse(finalResponse);
+    const result: CommandResult<T, KadenaCommandErrorCode> =
+      options.parseCommand.parseResponse(finalResponse);
 
-    if (isSuccessCommandResult(result)) {
-      return result.data;
+    if (!isSuccessCommandResult(result)) {
+      throw result.error;
     }
-    throw result.error;
+    return result.data;
+  }
+
+  private async _signTxInternal(
+    params: TransferCrossChainTxParams,
+    txType: number,
+  ): Promise<BuildTransactionResult> {
+    return this.#executeChunkedCommand<BuildTransactionResult>({
+      ins: INS_SIGN_TRANSFER_TX,
+      payload: buildTransferPayload(params, txType),
+      singleChunkCommand: new SignTransferTxCommand({
+        params,
+        txType,
+        p1: 0x00,
+      }),
+      parseCommand: new SignTransferTxCommand({ params, txType }),
+      getP1: (): number => 0x00,
+    });
   }
 }

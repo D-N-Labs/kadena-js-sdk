@@ -12,7 +12,7 @@ import { describe, expect, it, test } from 'vitest';
 import type { BuildTransactionResult, GetPublicKeyResult } from '../commands';
 import { KadenaCommandError } from '../errors';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
-import { mockDmkTransportFactory, MockKadenaDevice } from './mock';
+import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
 
 describe('KadenaLedgerClient', (): void => {
   async function createTestClient(
@@ -134,7 +134,7 @@ describe('KadenaLedgerClient', (): void => {
         (h): boolean => h.ins === 0x03,
       );
       expect(txExchanges.length).toBeGreaterThanOrEqual(3);
-      expect(txExchanges[txExchanges.length - 1]!.p1).toBe(0x80);
+      expect(txExchanges.every((h): boolean => h.p1 === 0x00)).toBe(true);
     });
   });
 

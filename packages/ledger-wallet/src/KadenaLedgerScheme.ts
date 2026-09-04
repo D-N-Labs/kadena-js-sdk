@@ -3,7 +3,7 @@ import {
   SignatureAlgorithm,
   type IPublicKey,
 } from '@dn-labs/kadena-types/signing';
-import { verifySig } from '@dn-labs/kadena-utils/crypto';
+import { hashBin, verifySig } from '@dn-labs/kadena-utils/crypto';
 import {
   CoinType,
   KADENA_ADDRESS_PREFIX,
@@ -94,6 +94,8 @@ export class KadenaLedgerScheme implements IHardwareWalletScheme<
   ): boolean {
     const payloadBytes: Uint8Array =
       typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
-    return verifySig(payloadBytes, signature, publicKey);
+    const msg: Uint8Array =
+      payloadBytes.length === 32 ? payloadBytes : hashBin(payloadBytes);
+    return verifySig(msg, signature, publicKey);
   }
 }
