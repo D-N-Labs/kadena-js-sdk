@@ -5,7 +5,7 @@ import { hex } from '@scure/base';
  * Convert a Uint8Array binary object to a hex string.
  */
 export function binToHex(array: Uint8Array): HexString {
-  return hex.encode(array) as HexString;
+  return toHex(hex.encode(array));
 }
 
 /**
@@ -13,6 +13,9 @@ export function binToHex(array: Uint8Array): HexString {
  */
 
 export function hexToBin(hexString: string): Uint8Array<ArrayBuffer> {
+  if (!isHex(hexString)) {
+    throw new Error(`Invalid hex string: ${hexString}`);
+  }
   return new Uint8Array(hex.decode(hexString));
 }
 

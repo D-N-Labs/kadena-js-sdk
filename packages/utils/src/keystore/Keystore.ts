@@ -1,24 +1,15 @@
 import type { EncryptedKeystore } from '@dn-labs/kadena-types/wallet';
 import { binToHex, hexToBin } from '../crypto';
-import {
-  ALGORITHM,
-  DEFAULT_ITERATIONS,
-  DERIVED_KEY_LENGTH,
-  HASH,
-  IV_LENGTH,
-  SALT_LENGTH,
-} from './keystore.constants';
+
+export const DEFAULT_ITERATIONS = 250_000;
+const SALT_LENGTH = 32;
+const IV_LENGTH = 12;
+const DERIVED_KEY_LENGTH = 256;
+const HASH = 'SHA-512';
+const ALGORITHM = 'AES-GCM';
 
 export interface KeystoreEncryptOptions {
   readonly iterations?: number;
-}
-
-export interface DecryptedKeystoreResult {
-  readonly secret: string;
-}
-
-interface KeystorePayload {
-  readonly secret: string;
 }
 
 const deriveKey = async (
@@ -66,11 +57,7 @@ export const encryptKeystore = async (
   }
 
   const encoder = new TextEncoder();
-  const plaintext: Uint8Array<ArrayBuffer> = encoder.encode(
-    JSON.stringify({
-      secret,
-    }),
-  );
+  const plaintext: Uint8Array<ArrayBuffer> = encoder.encode(secret);
 
   const salt: Uint8Array<ArrayBuffer> = globalThis.crypto.getRandomValues(
     new Uint8Array(SALT_LENGTH),
@@ -110,19 +97,23 @@ export const encryptKeystore = async (
 export const decryptKeystore = async (
   keystore: EncryptedKeystore,
   password: string,
-): Promise<DecryptedKeystoreResult> => {
-  assertSupported(keystore);
+): Promise<string> => {
+  if (!password) {
+    throw new Error('Invalid password or corrupted keystore.');
+  }
+
+  validateKeystore(keystore);
 
   const { salt, iterations } = keystore.kdfparams;
   const { iv } = keystore.cipherparams;
 
-  const saltBytes: Uint8Array<ArrayBuffer> = hexToBin(salt);
-  const ivBytes: Uint8Array<ArrayBuffer> = hexToBin(iv);
-  const ciphertext: Uint8Array<ArrayBuffer> = hexToBin(keystore.ciphertext);
-
-  const aesKey: CryptoKey = await deriveKey(password, saltBytes, iterations);
-
   try {
+    const saltBytes: Uint8Array<ArrayBuffer> = hexToBin(salt);
+    const ivBytes: Uint8Array<ArrayBuffer> = hexToBin(iv);
+    const ciphertext: Uint8Array<ArrayBuffer> = hexToBin(keystore.ciphertext);
+
+    const aesKey: CryptoKey = await deriveKey(password, saltBytes, iterations);
+
     const decryptedBuffer: ArrayBuffer = await globalThis.crypto.subtle.decrypt(
       {
         name: ALGORITHM,
@@ -132,13 +123,7 @@ export const decryptKeystore = async (
       ciphertext,
     );
 
-    const payload: KeystorePayload = JSON.parse(
-      new TextDecoder().decode(decryptedBuffer),
-    ) as KeystorePayload;
-
-    return {
-      secret: payload.secret,
-    };
+    return new TextDecoder().decode(decryptedBuffer);
   } catch {
     throw new Error('Invalid password or corrupted keystore.');
   }
@@ -150,15 +135,23 @@ export const changeKeystorePassword = async (
   newPassword: string,
   options?: KeystoreEncryptOptions,
 ): Promise<EncryptedKeystore> => {
-  const { secret } = await decryptKeystore(keystore, oldPassword);
+  const secret: string = await decryptKeystore(keystore, oldPassword);
   return encryptKeystore(secret, newPassword, options);
 };
 
-const assertSupported = (keystore: EncryptedKeystore): void => {
+const validateKeystore = (keystore: EncryptedKeystore): void => {
+  if (!keystore) {
+    throw new Error('Invalid password or corrupted keystore.');
+  }
   if (keystore.cipher !== 'aes-256-gcm') {
     throw new Error(`Unsupported cipher: ${keystore.cipher}`);
   }
   if (keystore.kdf !== 'pbkdf2') {
     throw new Error(`Unsupported KDF: ${keystore.kdf}`);
+  }
+
+  const iterations: number = keystore.kdfparams?.iterations;
+  if (!Number.isInteger(iterations) || iterations <= 0) {
+    throw new Error('Invalid password or corrupted keystore.');
   }
 };
