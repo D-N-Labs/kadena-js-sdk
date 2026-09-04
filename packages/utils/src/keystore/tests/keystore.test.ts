@@ -1,19 +1,11 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
 import type { EncryptedKeystore } from '@dn-labs/kadena-types/wallet';
 import { describe, expect, test } from 'vitest';
-import {
-  ALGORITHM,
-  DEFAULT_ITERATIONS,
-  DERIVED_KEY_LENGTH,
-  HASH,
-  IV_LENGTH,
-  SALT_LENGTH,
-} from '../';
 import { binToHex, hexToBin, toHex } from '../../crypto';
 import {
   changeKeystorePassword,
-  type DecryptedKeystoreResult,
   decryptKeystore,
+  DEFAULT_ITERATIONS,
   encryptKeystore,
 } from '../Keystore';
 
@@ -44,11 +36,8 @@ describe('Keystore Module', (): void => {
       expect(hexToBin(keystore.kdfparams.salt).length).toBe(32);
       expect(hexToBin(keystore.cipherparams.iv).length).toBe(12);
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
-        keystore,
-        password,
-      );
-      expect(decrypted.secret).toBe(VALID_MNEMONIC_12);
+      const decrypted: string = await decryptKeystore(keystore, password);
+      expect(decrypted).toBe(VALID_MNEMONIC_12);
     });
 
     test('encrypts with default iterations when options is omitted', async (): Promise<void> => {
@@ -59,11 +48,8 @@ describe('Keystore Module', (): void => {
 
       expect(keystore.kdfparams.iterations).toBe(DEFAULT_ITERATIONS);
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
-        keystore,
-        password,
-      );
-      expect(decrypted.secret).toBe('short-secret');
+      const decrypted: string = await decryptKeystore(keystore, password);
+      expect(decrypted).toBe('short-secret');
     });
 
     test('encrypts with default iterations when options has undefined iterations', async (): Promise<void> => {
@@ -75,11 +61,8 @@ describe('Keystore Module', (): void => {
 
       expect(keystore.kdfparams.iterations).toBe(DEFAULT_ITERATIONS);
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
-        keystore,
-        password,
-      );
-      expect(decrypted.secret).toBe('short-secret');
+      const decrypted: string = await decryptKeystore(keystore, password);
+      expect(decrypted).toBe('short-secret');
     });
 
     test('encrypts and decrypts raw seed hex string', async (): Promise<void> => {
@@ -92,12 +75,8 @@ describe('Keystore Module', (): void => {
         },
       );
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
-        keystore,
-        password,
-      );
-
-      expect(decrypted.secret).toEqual(secret);
+      const decrypted: string = await decryptKeystore(keystore, password);
+      expect(decrypted).toEqual(secret);
     });
 
     test('encrypts and decrypts empty secret string', async (): Promise<void> => {
@@ -105,11 +84,8 @@ describe('Keystore Module', (): void => {
         iterations: 10_000,
       });
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
-        keystore,
-        password,
-      );
-      expect(decrypted.secret).toBe('');
+      const decrypted: string = await decryptKeystore(keystore, password);
+      expect(decrypted).toBe('');
     });
 
     test('encrypts and decrypts unicode and special characters in secret', async (): Promise<void> => {
@@ -122,11 +98,8 @@ describe('Keystore Module', (): void => {
         },
       );
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
-        keystore,
-        password,
-      );
-      expect(decrypted.secret).toBe(unicodeSecret);
+      const decrypted: string = await decryptKeystore(keystore, password);
+      expect(decrypted).toBe(unicodeSecret);
     });
 
     test('normalizes unicode password with NFC for key derivation', async (): Promise<void> => {
@@ -141,16 +114,27 @@ describe('Keystore Module', (): void => {
         },
       );
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
-        keystore,
-        nfcPassword,
-      );
-      expect(decrypted.secret).toBe(VALID_MNEMONIC_12);
+      const decrypted: string = await decryptKeystore(keystore, nfcPassword);
+      expect(decrypted).toBe(VALID_MNEMONIC_12);
     });
 
     test('rejects empty password on encryption', async (): Promise<void> => {
       await expect(encryptKeystore(VALID_MNEMONIC_12, '')).rejects.toThrow(
         'Password must not be empty.',
+      );
+    });
+
+    test('rejects empty password on decryption', async (): Promise<void> => {
+      const keystore: EncryptedKeystore = await encryptKeystore(
+        VALID_MNEMONIC_12,
+        password,
+        {
+          iterations: 10_000,
+        },
+      );
+
+      await expect(decryptKeystore(keystore, '')).rejects.toThrow(
+        'Invalid password or corrupted keystore.',
       );
     });
 
@@ -187,6 +171,25 @@ describe('Keystore Module', (): void => {
       ).rejects.toThrow('Invalid password or corrupted keystore.');
     });
 
+    test('rejects non-hex ciphertext on decryption', async (): Promise<void> => {
+      const keystore: EncryptedKeystore = await encryptKeystore(
+        VALID_MNEMONIC_12,
+        password,
+        {
+          iterations: 10_000,
+        },
+      );
+
+      const corruptedKeystore: EncryptedKeystore = {
+        ...keystore,
+        ciphertext: 'not-hex' as HexString,
+      };
+
+      await expect(
+        decryptKeystore(corruptedKeystore, password),
+      ).rejects.toThrow('Invalid password or corrupted keystore.');
+    });
+
     test('rejects corrupted iv on decryption', async (): Promise<void> => {
       const keystore: EncryptedKeystore = await encryptKeystore(
         VALID_MNEMONIC_12,
@@ -200,6 +203,27 @@ describe('Keystore Module', (): void => {
         ...keystore,
         cipherparams: {
           iv: toHex('000000000000000000000000'),
+        },
+      };
+
+      await expect(
+        decryptKeystore(corruptedKeystore, password),
+      ).rejects.toThrow('Invalid password or corrupted keystore.');
+    });
+
+    test('rejects non-hex iv on decryption', async (): Promise<void> => {
+      const keystore: EncryptedKeystore = await encryptKeystore(
+        VALID_MNEMONIC_12,
+        password,
+        {
+          iterations: 10_000,
+        },
+      );
+
+      const corruptedKeystore: EncryptedKeystore = {
+        ...keystore,
+        cipherparams: {
+          iv: 'invalid-iv' as HexString,
         },
       };
 
@@ -228,6 +252,67 @@ describe('Keystore Module', (): void => {
       await expect(
         decryptKeystore(corruptedKeystore, password),
       ).rejects.toThrow('Invalid password or corrupted keystore.');
+    });
+
+    test('rejects non-hex salt on decryption', async (): Promise<void> => {
+      const keystore: EncryptedKeystore = await encryptKeystore(
+        VALID_MNEMONIC_12,
+        password,
+        {
+          iterations: 10_000,
+        },
+      );
+
+      const corruptedKeystore: EncryptedKeystore = {
+        ...keystore,
+        kdfparams: {
+          ...keystore.kdfparams,
+          salt: 'invalid-salt-hex' as HexString,
+        },
+      };
+
+      await expect(
+        decryptKeystore(corruptedKeystore, password),
+      ).rejects.toThrow('Invalid password or corrupted keystore.');
+    });
+
+    test('rejects malformed keystore missing required params', async (): Promise<void> => {
+      const invalidKeystore = {
+        cipher: 'aes-256-gcm',
+        kdf: 'pbkdf2',
+      } as unknown as EncryptedKeystore;
+
+      await expect(decryptKeystore(invalidKeystore, password)).rejects.toThrow(
+        'Invalid password or corrupted keystore.',
+      );
+    });
+
+    test('rejects null or non-object keystore', async (): Promise<void> => {
+      await expect(
+        decryptKeystore(null as unknown as EncryptedKeystore, password),
+      ).rejects.toThrow('Invalid password or corrupted keystore.');
+    });
+
+    test('rejects invalid iterations parameter', async (): Promise<void> => {
+      const keystore: EncryptedKeystore = await encryptKeystore(
+        VALID_MNEMONIC_12,
+        password,
+        {
+          iterations: 10_000,
+        },
+      );
+
+      const invalidKeystore: EncryptedKeystore = {
+        ...keystore,
+        kdfparams: {
+          ...keystore.kdfparams,
+          iterations: -1,
+        },
+      };
+
+      await expect(decryptKeystore(invalidKeystore, password)).rejects.toThrow(
+        'Invalid password or corrupted keystore.',
+      );
     });
 
     test('rejects unsupported cipher', async (): Promise<void> => {
@@ -292,11 +377,11 @@ describe('Keystore Module', (): void => {
 
       expect(updatedKeystore.kdfparams.iterations).toBe(10_000);
 
-      const decryptedWithNew: DecryptedKeystoreResult = await decryptKeystore(
+      const decryptedWithNew: string = await decryptKeystore(
         updatedKeystore,
         newPassword,
       );
-      expect(decryptedWithNew.secret).toBe(VALID_MNEMONIC_12);
+      expect(decryptedWithNew).toBe(VALID_MNEMONIC_12);
 
       await expect(decryptKeystore(updatedKeystore, password)).rejects.toThrow(
         'Invalid password or corrupted keystore.',
@@ -321,11 +406,11 @@ describe('Keystore Module', (): void => {
 
       expect(updatedKeystore.kdfparams.iterations).toBe(DEFAULT_ITERATIONS);
 
-      const decrypted: DecryptedKeystoreResult = await decryptKeystore(
+      const decrypted: string = await decryptKeystore(
         updatedKeystore,
         newPassword,
       );
-      expect(decrypted.secret).toBe(VALID_MNEMONIC_12);
+      expect(decrypted).toBe(VALID_MNEMONIC_12);
     });
 
     test('rejects change password when old password is incorrect', async (): Promise<void> => {
@@ -358,13 +443,8 @@ describe('Keystore Module', (): void => {
   });
 
   describe('Constants', (): void => {
-    test('exports expected cryptographic constants', (): void => {
+    test('exports default iterations', (): void => {
       expect(DEFAULT_ITERATIONS).toBe(250_000);
-      expect(SALT_LENGTH).toBe(32);
-      expect(IV_LENGTH).toBe(12);
-      expect(DERIVED_KEY_LENGTH).toBe(256);
-      expect(HASH).toBe('SHA-512');
-      expect(ALGORITHM).toBe('AES-GCM');
     });
   });
 });
