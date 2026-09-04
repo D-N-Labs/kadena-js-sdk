@@ -9,7 +9,7 @@ import { describe, expect, test } from 'vitest';
 import type { BuildTransactionResult, GetPublicKeyResult } from '../commands';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { LedgerWallet } from '../LedgerWallet';
-import { mockDmkTransportFactory, MockKadenaDevice } from './mock';
+import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
 
 describe('Ledger Kadena Integration Suite', (): void => {
   async function createClient(

@@ -1,3 +1,4 @@
+import { hashBin } from '@dn-labs/kadena-utils/crypto';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import {
   CLA_KADENA,
@@ -14,7 +15,7 @@ import {
   SW_INS_NOT_SUPPORTED,
   SW_OK,
   SW_USER_REJECTED,
-} from '../../constants';
+} from '../constants';
 
 export interface ApduExchangeRecord {
   readonly cla: number;
@@ -224,7 +225,8 @@ export class MockKadenaDevice {
         const pathKey: string = this.parsePathKey(pathBuffer);
 
         const privKey: Uint8Array = this.getOrCreatePrivateKey(pathKey);
-        const signature: Uint8Array = ed25519.sign(txBytes, privKey);
+        const hash: Uint8Array = hashBin(txBytes);
+        const signature: Uint8Array = ed25519.sign(hash, privKey);
         return this.encodeResponse(signature, SW_OK);
       }
 

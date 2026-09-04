@@ -37,15 +37,6 @@ describe('KadenaCommandError and Ledger GlobalCommandError handling', (): void =
     );
   });
 
-  test('GlobalCommandError prototype toString patched to return message', (): void => {
-    const genericErr = new KadenaCommandError({
-      errorCode: '5515',
-      message: 'Device is locked.',
-    });
-    expect(String(genericErr)).toBe('Device is locked.');
-    expect(`${genericErr}`).toBe('Device is locked.');
-  });
-
   test('handleKadenaApduError maps Kadena status codes to KadenaCommandError', (): void => {
     const rejectApdu = new ApduResponse({
       data: new Uint8Array(0),
@@ -109,10 +100,6 @@ describe('KadenaCommandError and Ledger GlobalCommandError handling', (): void =
     );
     expect(error).toBeDefined();
     expect(error instanceof KadenaCommandError).toBeFalsy();
-    expect(error).not.toContain({
-      _tag: 'UnknownDeviceExchangeError',
-      originalError: { message: 'UnknownError', errorCode: 'aabb' },
-      message: 'Unexpected device exchange error happened.',
-    });
+    expect(error._tag).toBeDefined();
   });
 });

@@ -8,8 +8,8 @@ import type {
 import { describe, expect, test } from 'vitest';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { LedgerWallet } from '../LedgerWallet';
+import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
 import type { BuildTransactionResult } from '../types';
-import { mockDmkTransportFactory, MockKadenaDevice } from './mock';
 
 describe('LedgerWallet', (): void => {
   async function createTestWallet(
