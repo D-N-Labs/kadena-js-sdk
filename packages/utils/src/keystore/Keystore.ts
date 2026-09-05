@@ -1,7 +1,9 @@
 import type { EncryptedKeystore } from '@dn-labs/kadena-types/wallet';
 import { binToHex, hexToBin } from '../crypto';
 
+export const MIN_ITERATIONS = 10_000;
 export const DEFAULT_ITERATIONS = 250_000;
+
 const SALT_LENGTH = 32;
 const IV_LENGTH = 12;
 const DERIVED_KEY_LENGTH = 256;
@@ -66,6 +68,12 @@ export const encryptKeystore = async (
     new Uint8Array(IV_LENGTH),
   );
   const iterations: number = options?.iterations ?? DEFAULT_ITERATIONS;
+
+  if (iterations < MIN_ITERATIONS) {
+    throw new Error(
+      `Iterations must be at least ${MIN_ITERATIONS.toLocaleString()}.`,
+    );
+  }
 
   const aesKey: CryptoKey = await deriveKey(password, salt, iterations);
 

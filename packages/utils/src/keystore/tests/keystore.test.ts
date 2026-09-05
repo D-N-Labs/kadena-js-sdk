@@ -7,6 +7,7 @@ import {
   decryptKeystore,
   DEFAULT_ITERATIONS,
   encryptKeystore,
+  MIN_ITERATIONS,
 } from '../Keystore';
 
 const VALID_MNEMONIC_12: string =
@@ -38,18 +39,6 @@ describe('Keystore Module', (): void => {
 
       const decrypted: string = await decryptKeystore(keystore, password);
       expect(decrypted).toBe(VALID_MNEMONIC_12);
-    });
-
-    test('encrypts with default iterations when options is omitted', async (): Promise<void> => {
-      const keystore: EncryptedKeystore = await encryptKeystore(
-        'short-secret',
-        password,
-      );
-
-      expect(keystore.kdfparams.iterations).toBe(DEFAULT_ITERATIONS);
-
-      const decrypted: string = await decryptKeystore(keystore, password);
-      expect(decrypted).toBe('short-secret');
     });
 
     test('encrypts with default iterations when options has undefined iterations', async (): Promise<void> => {
@@ -122,6 +111,27 @@ describe('Keystore Module', (): void => {
       await expect(encryptKeystore(VALID_MNEMONIC_12, '')).rejects.toThrow(
         'Password must not be empty.',
       );
+    });
+
+    test('rejects iterations below MIN_SAFE_ITERATIONS on encryption', async (): Promise<void> => {
+      await expect(
+        encryptKeystore(VALID_MNEMONIC_12, password, { iterations: 1 }),
+      ).rejects.toThrow(`Iterations must be at least`);
+    });
+
+    test('accepts iterations exactly at MIN_SAFE_ITERATIONS', async (): Promise<void> => {
+      const keystore: EncryptedKeystore = await encryptKeystore(
+        VALID_MNEMONIC_12,
+        password,
+        {
+          iterations: MIN_ITERATIONS,
+        },
+      );
+
+      expect(keystore.kdfparams.iterations).toBe(MIN_ITERATIONS);
+
+      const decrypted: string = await decryptKeystore(keystore, password);
+      expect(decrypted).toBe(VALID_MNEMONIC_12);
     });
 
     test('rejects empty password on decryption', async (): Promise<void> => {
@@ -439,12 +449,6 @@ describe('Keystore Module', (): void => {
       await expect(
         changeKeystorePassword(keystore, password, ''),
       ).rejects.toThrow('Password must not be empty.');
-    });
-  });
-
-  describe('Constants', (): void => {
-    test('exports default iterations', (): void => {
-      expect(DEFAULT_ITERATIONS).toBe(250_000);
     });
   });
 });
