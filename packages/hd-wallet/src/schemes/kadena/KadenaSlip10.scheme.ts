@@ -12,17 +12,16 @@ import {
 } from '@dn-labs/kadena-utils/crypto';
 import {
   CoinType,
-  HdAccountBuilder,
+  createHdAccount,
   KADENA_ADDRESS_PREFIX,
+  KADENA_KIP0026_PATH_REGEX,
+  MAX_HARDENED_INDEX,
   type IBip44PathParams,
-  type IHDWalletScheme,
   type IHdAccount,
+  type IHDWalletScheme,
   type SchemeId,
 } from '@dn-labs/wallet-sdk';
 import { HDKey } from 'micro-key-producer/slip10.js';
-
-const KADENA_SLIP10_PATH_REGEX = /^m\/44['h]?\/626['h]?\/(0|[1-9]\d*)['h]?$/i;
-const MAX_HARDENED_INDEX = 2147483647;
 
 export class KadenaSlip10Scheme implements IHDWalletScheme<
   SignatureAlgorithm.Ed25519,
@@ -45,7 +44,7 @@ export class KadenaSlip10Scheme implements IHDWalletScheme<
   }
 
   public validatePath(path: string): boolean {
-    const match: RegExpExecArray | null = KADENA_SLIP10_PATH_REGEX.exec(path);
+    const match: RegExpExecArray | null = KADENA_KIP0026_PATH_REGEX.exec(path);
     if (!match) {
       return false;
     }
@@ -89,12 +88,12 @@ export class KadenaSlip10Scheme implements IHDWalletScheme<
     const derivationPath: string = this.buildPath({ index });
     const keyPair: IEd25519KeyPair = this.deriveKeyPair(seed, derivationPath);
 
-    return new HdAccountBuilder()
-      .setPublicKey(keyPair.publicKey)
-      .setIndex(index)
-      .setScheme(this)
-      .setKeyPair(keyPair)
-      .build();
+    return createHdAccount({
+      publicKey: keyPair.publicKey,
+      index,
+      scheme: this,
+      keyPair,
+    });
   }
 
   public sign(

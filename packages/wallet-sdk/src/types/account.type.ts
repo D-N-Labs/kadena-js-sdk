@@ -6,7 +6,15 @@ export type SignerFn = (payload: Uint8Array | string) => Promise<Uint8Array>;
 
 export type AccountType = 'hd' | 'hardware' | 'watch';
 
-interface IAccountOptionsBase {
+export interface ISignable {
+  sign(payload: Uint8Array | string): Promise<Uint8Array>;
+}
+
+export interface IKeyExportable {
+  getKeyPair(): IKeyPair;
+}
+
+export interface IAccountOptionsBase {
   readonly publicKey: HexString;
   readonly address: string;
   readonly index: number;
@@ -31,7 +39,7 @@ export interface IWatchAccountOptions extends IAccountOptionsBase {
 export type AccountOptions =
   IHdAccountOptions | IHardwareAccountOptions | IWatchAccountOptions;
 
-interface IAccountBase {
+export interface IAccountBase {
   readonly publicKey: HexString;
   readonly address: string;
   readonly index: number;
@@ -39,15 +47,12 @@ interface IAccountBase {
   verify(payload: Uint8Array | string, signature: Uint8Array): boolean;
 }
 
-export interface IHdAccount extends IAccountBase {
+export interface IHdAccount extends IAccountBase, ISignable, IKeyExportable {
   readonly type: 'hd';
-  sign(payload: Uint8Array | string): Promise<Uint8Array>;
-  getKeyPair(): IKeyPair;
 }
 
-export interface IHardwareAccount extends IAccountBase {
+export interface IHardwareAccount extends IAccountBase, ISignable {
   readonly type: 'hardware';
-  sign(payload: Uint8Array | string): Promise<Uint8Array>;
 }
 
 export interface IWatchAccount extends IAccountBase {

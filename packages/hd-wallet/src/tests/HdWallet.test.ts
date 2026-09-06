@@ -31,17 +31,20 @@ describe('HD Wallet', () => {
     const fromMnemonic: HDWallet =
       await HDWallet.fromMnemonic(VALID_MNEMONIC_12);
 
-    let account: IAccount = fromMnemonic.getAccount(0, CoinType.Kadena);
+    let account: IAccount = fromMnemonic.getAccount({
+      index: 0,
+      coinType: CoinType.Kadena,
+    });
     expect(account.publicKey).toBe(MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0);
     expect(account.address).toBe(`k:${MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0}`);
     expect(account.index).toBe(0);
 
-    account = fromMnemonic.getAccount(1, CoinType.Kadena);
+    account = fromMnemonic.getAccount({ index: 1, coinType: CoinType.Kadena });
     expect(account.publicKey).toBe(MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_1);
     expect(account.address).toBe(`k:${MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_1}`);
     expect(account.index).toBe(1);
 
-    account = fromMnemonic.getAccount(2, CoinType.Kadena);
+    account = fromMnemonic.getAccount({ index: 2, coinType: CoinType.Kadena });
     expect(account.publicKey).toBe(MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_2);
     expect(account.address).toBe(`k:${MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_2}`);
     expect(account.index).toBe(2);
@@ -51,17 +54,20 @@ describe('HD Wallet', () => {
     const fromMnemonic: HDWallet =
       await HDWallet.fromMnemonic(VALID_MNEMONIC_24);
 
-    let account: IAccount = fromMnemonic.getAccount(0, CoinType.Kadena);
+    let account: IAccount = fromMnemonic.getAccount({
+      index: 0,
+      coinType: CoinType.Kadena,
+    });
     expect(account.publicKey).toBe(MNEMONIC_24_KADENA_PUBLIC_KEY_INDEX_0);
     expect(account.address).toBe(`k:${MNEMONIC_24_KADENA_PUBLIC_KEY_INDEX_0}`);
     expect(account.index).toBe(0);
 
-    account = fromMnemonic.getAccount(1, CoinType.Kadena);
+    account = fromMnemonic.getAccount({ index: 1, coinType: CoinType.Kadena });
     expect(account.publicKey).toBe(MNEMONIC_24_KADENA_PUBLIC_KEY_INDEX_1);
     expect(account.address).toBe(`k:${MNEMONIC_24_KADENA_PUBLIC_KEY_INDEX_1}`);
     expect(account.index).toBe(1);
 
-    account = fromMnemonic.getAccount(2, CoinType.Kadena);
+    account = fromMnemonic.getAccount({ index: 2, coinType: CoinType.Kadena });
     expect(account.publicKey).toBe(MNEMONIC_24_KADENA_PUBLIC_KEY_INDEX_2);
     expect(account.address).toBe(`k:${MNEMONIC_24_KADENA_PUBLIC_KEY_INDEX_2}`);
     expect(account.index).toBe(2);
@@ -71,8 +77,10 @@ describe('HD Wallet', () => {
     const twelve: HDWallet = await HDWallet.fromMnemonic(VALID_MNEMONIC_12);
     const twentyFour: HDWallet = await HDWallet.fromMnemonic(VALID_MNEMONIC_24);
 
-    expect(twelve.getAccount(0, CoinType.Kadena).publicKey).not.toBe(
-      twentyFour.getAccount(0, CoinType.Kadena).publicKey,
+    expect(
+      twelve.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
+    ).not.toBe(
+      twentyFour.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
     );
   });
 
@@ -84,11 +92,16 @@ describe('HD Wallet', () => {
       hexToBin(MNEMONIC_12_SEED_HEX),
     );
 
-    expect(fromMnemonic.getAccount(0, CoinType.Kadena).publicKey).toBe(
-      fromSeed.getAccount(0, CoinType.Kadena).publicKey,
+    expect(
+      fromMnemonic.getAccount({ index: 0, coinType: CoinType.Kadena })
+        .publicKey,
+    ).toBe(
+      fromSeed.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
     );
-    expect(fromMnemonic.getAccount(0, CoinType.Kadena).address).toBe(
-      fromSeed.getAccount(0, CoinType.Kadena).address,
+    expect(
+      fromMnemonic.getAccount({ index: 0, coinType: CoinType.Kadena }).address,
+    ).toBe(
+      fromSeed.getAccount({ index: 0, coinType: CoinType.Kadena }).address,
     );
   });
 
@@ -100,19 +113,20 @@ describe('HD Wallet', () => {
       hexToBin(MNEMONIC_24_SEED_HEX),
     );
 
-    expect(fromMnemonic.getAccount(0, CoinType.Kadena).publicKey).toBe(
-      fromSeed.getAccount(0, CoinType.Kadena).publicKey,
+    expect(
+      fromMnemonic.getAccount({ index: 0, coinType: CoinType.Kadena })
+        .publicKey,
+    ).toBe(
+      fromSeed.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
     );
-    expect(fromMnemonic.getAccount(0, CoinType.Kadena).address).toBe(
-      fromSeed.getAccount(0, CoinType.Kadena).address,
+    expect(
+      fromMnemonic.getAccount({ index: 0, coinType: CoinType.Kadena }).address,
+    ).toBe(
+      fromSeed.getAccount({ index: 0, coinType: CoinType.Kadena }).address,
     );
   });
 
-  test('applies the optional passphrase as string or options object', async (): Promise<void> => {
-    const withStringPassphrase: HDWallet = await HDWallet.fromMnemonic(
-      VALID_MNEMONIC_12,
-      'kadena',
-    );
+  test('applies the optional passphrase via options object', async (): Promise<void> => {
     const withOptionsPassphrase: HDWallet = await HDWallet.fromMnemonic(
       VALID_MNEMONIC_12,
       { password: 'kadena' },
@@ -130,18 +144,24 @@ describe('HD Wallet', () => {
       hexToBin(ENCRYPTED_MNEMONIC_12_SEED_HEX),
     );
 
-    expect(withStringPassphrase.getAccount(0, CoinType.Kadena).publicKey).toBe(
-      expected.getAccount(0, CoinType.Kadena).publicKey,
-    );
-    expect(withOptionsPassphrase.getAccount(0, CoinType.Kadena).publicKey).toBe(
-      expected.getAccount(0, CoinType.Kadena).publicKey,
-    );
-    expect(withOptionsBoth.getAccount(0, CoinType.Kadena).publicKey).toBe(
-      expected.getAccount(0, CoinType.Kadena).publicKey,
+    expect(
+      withOptionsPassphrase.getAccount({ index: 0, coinType: CoinType.Kadena })
+        .publicKey,
+    ).toBe(
+      expected.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
     );
     expect(
-      withStringPassphrase.getAccount(0, CoinType.Kadena).publicKey,
-    ).not.toBe(baseWallet.getAccount(0, CoinType.Kadena).publicKey);
+      withOptionsBoth.getAccount({ index: 0, coinType: CoinType.Kadena })
+        .publicKey,
+    ).toBe(
+      expected.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
+    );
+    expect(
+      withOptionsPassphrase.getAccount({ index: 0, coinType: CoinType.Kadena })
+        .publicKey,
+    ).not.toBe(
+      baseWallet.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
+    );
   });
 
   test('supports custom schemes only via options object without password', async (): Promise<void> => {
@@ -163,16 +183,17 @@ describe('HD Wallet', () => {
   });
 
   test('derives the published BIP-39 seed for a 24-word mnemonic with a passphrase', async (): Promise<void> => {
-    const wallet: HDWallet = await HDWallet.fromMnemonic(
-      VALID_MNEMONIC_24,
-      'kadena',
-    );
+    const wallet: HDWallet = await HDWallet.fromMnemonic(VALID_MNEMONIC_24, {
+      password: 'kadena',
+    });
     const expected: HDWallet = HDWallet.fromSeed(
       hexToBin(ENCRYPTED_MNEMONIC_24_SEED_HEX),
     );
 
-    expect(wallet.getAccount(0, CoinType.Kadena).publicKey).toBe(
-      expected.getAccount(0, CoinType.Kadena).publicKey,
+    expect(
+      wallet.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
+    ).toBe(
+      expected.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
     );
   });
 
@@ -196,10 +217,9 @@ describe('HD Wallet', () => {
 
   test('rejects duplicate schemes registered with the same scheme ID', async (): Promise<void> => {
     await expect(
-      HDWallet.fromMnemonic(VALID_MNEMONIC_12, [
-        new KadenaSlip10Scheme(),
-        new KadenaSlip10Scheme(),
-      ]),
+      HDWallet.fromMnemonic(VALID_MNEMONIC_12, {
+        schemes: [new KadenaSlip10Scheme(), new KadenaSlip10Scheme()],
+      }),
     ).rejects.toThrow(
       'Duplicate scheme registration for scheme ID "kadena-slip10".',
     );
@@ -219,15 +239,17 @@ describe('HD Wallet', () => {
     const wallet: HDWallet = HDWallet.fromSeed(seed);
     wallet.destroy();
 
-    expect((): IAccount => wallet.getAccount(0, CoinType.Kadena)).toThrow(
-      'HD-Wallet already destroyed.',
-    );
+    expect((): IAccount =>
+      wallet.getAccount({ index: 0, coinType: CoinType.Kadena }),
+    ).toThrow('HD-Wallet already destroyed.');
   });
 
   test('throws for an unregistered coinType and lists the registered ones', (): void => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed);
-    expect((): IAccount => wallet.getAccount(0, 9999 as CoinType)).toThrow(
+    expect((): IAccount =>
+      wallet.getAccount({ index: 0, coinType: 9999 as CoinType }),
+    ).toThrow(
       `No Scheme registered for SLIP-44 coinType 9999. ` +
         `Registered coinTypes: ${CoinType.Kadena}`,
     );
@@ -237,7 +259,10 @@ describe('HD Wallet', () => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed);
     expect((): IAccount =>
-      wallet.getAccount(0, 'unknown-scheme' as unknown as CoinType),
+      wallet.getAccount({
+        index: 0,
+        scheme: 'unknown-scheme' as unknown as any,
+      }),
     ).toThrow(
       'No Scheme registered for identifier "unknown-scheme". ' +
         'Registered schemes: kadena-slip10',
@@ -248,11 +273,13 @@ describe('HD Wallet', () => {
     'derives the expected keypair for index $index (12 words)',
     ({ index, publicKey, secretKey }): void => {
       const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
-      const wallet: HDWallet = HDWallet.fromSeed(seed, [
-        new KadenaSlip10Scheme(),
-      ]);
+      const wallet: HDWallet = HDWallet.fromSeed(seed, {
+        schemes: [new KadenaSlip10Scheme()],
+      });
 
-      expect(wallet.deriveKeyPair(index, CoinType.Kadena)).toEqual({
+      expect(
+        wallet.deriveKeyPair({ index, coinType: CoinType.Kadena }),
+      ).toEqual({
         algorithm: SignatureAlgorithm.Ed25519,
         publicKey,
         secretKey,
@@ -264,11 +291,13 @@ describe('HD Wallet', () => {
     'derives the expected keypair for index $index (24 words)',
     ({ index, publicKey, secretKey }): void => {
       const seed: Uint8Array = hexToBin(MNEMONIC_24_SEED_HEX);
-      const wallet: HDWallet = HDWallet.fromSeed(seed, [
-        new KadenaSlip10Scheme(),
-      ]);
+      const wallet: HDWallet = HDWallet.fromSeed(seed, {
+        schemes: [new KadenaSlip10Scheme()],
+      });
 
-      expect(wallet.deriveKeyPair(index, CoinType.Kadena)).toEqual({
+      expect(
+        wallet.deriveKeyPair({ index, coinType: CoinType.Kadena }),
+      ).toEqual({
         algorithm: SignatureAlgorithm.Ed25519,
         publicKey,
         secretKey,
@@ -278,17 +307,19 @@ describe('HD Wallet', () => {
 
   test('signs and verifies payload using registered scheme', async (): Promise<void> => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
-    const wallet: HDWallet = HDWallet.fromSeed(seed, [
-      new KadenaSlip10Scheme(),
-    ]);
+    const wallet: HDWallet = HDWallet.fromSeed(seed, {
+      schemes: [new KadenaSlip10Scheme()],
+    });
 
     const payload: Uint8Array = new TextEncoder().encode('test payload');
-    const signature: Uint8Array = await wallet.sign(
-      payload,
-      0,
-      CoinType.Kadena,
-    );
-    const keyPair: IKeyPair = wallet.deriveKeyPair(0, CoinType.Kadena);
+    const signature: Uint8Array = await wallet.sign(payload, {
+      index: 0,
+      coinType: CoinType.Kadena,
+    });
+    const keyPair: IKeyPair = wallet.deriveKeyPair({
+      index: 0,
+      coinType: CoinType.Kadena,
+    });
     const pubKeyBin: Uint8Array = hexToBin(keyPair.publicKey);
 
     const isValid: boolean = wallet.verify(
@@ -299,18 +330,17 @@ describe('HD Wallet', () => {
     );
     expect(isValid).toBeTruthy();
 
-    const strSignature: Uint8Array = await wallet.sign(
-      'test payload',
-      0,
-      CoinType.Kadena,
-    );
+    const strSignature: Uint8Array = await wallet.sign('test payload', {
+      index: 0,
+      coinType: CoinType.Kadena,
+    });
     expect(strSignature).toEqual(signature);
     expect(
       wallet.verify(CoinType.Kadena, 'test payload', strSignature, pubKeyBin),
     ).toBeTruthy();
   });
 
-  test('signs payload with options and positional args', async (): Promise<void> => {
+  test('signs payload with options', async (): Promise<void> => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed);
 
@@ -323,25 +353,20 @@ describe('HD Wallet', () => {
     });
     expect(signedWithOptions).not.toEqual(signedDefault);
 
-    const signedPositional: Uint8Array = await wallet.sign(
-      command,
-      1,
-      CoinType.Kadena,
-    );
-    expect(signedPositional).toEqual(signedWithOptions);
+    const signedExplicit: Uint8Array = await wallet.sign(command, {
+      index: 1,
+      coinType: CoinType.Kadena,
+    });
+    expect(signedExplicit).toEqual(signedWithOptions);
   });
 
-  test('supports resolveScheme and options objects across getAccount, deriveKeyPair, and sign', async (): Promise<void> => {
+  test('supports options objects across getAccount, deriveKeyPair, and sign', async (): Promise<void> => {
     const seed: Uint8Array = hexToBin(MNEMONIC_12_SEED_HEX);
     const wallet: HDWallet = HDWallet.fromSeed(seed);
 
-    expect(wallet.resolveScheme('kadena-slip10')).toBe(
-      wallet.getScheme('kadena-slip10'),
-    );
-
     const accDefault: IAccount = wallet.getAccount();
     expect(accDefault.publicKey).toBe(
-      wallet.getAccount(0, CoinType.Kadena).publicKey,
+      wallet.getAccount({ index: 0, coinType: CoinType.Kadena }).publicKey,
     );
 
     const accEmptyOptions: IAccount = wallet.getAccount({});
@@ -357,7 +382,7 @@ describe('HD Wallet', () => {
       index: 1,
     });
     expect(accSchemeOptions.publicKey).toBe(
-      wallet.getAccount(1, 'kadena-slip10').publicKey,
+      wallet.getAccount({ index: 1, scheme: 'kadena-slip10' }).publicKey,
     );
 
     const keyPairDefault: IKeyPair = wallet.deriveKeyPair({});

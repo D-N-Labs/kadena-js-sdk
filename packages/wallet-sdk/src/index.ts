@@ -1,9 +1,17 @@
-export { Account } from './Account';
 export {
-  HardwareAccountBuilder,
-  HdAccountBuilder,
-  WatchAccountBuilder,
-} from './builders';
+  AccountBase,
+  HardwareAccount,
+  HdAccount,
+  WatchAccount,
+} from './Account';
+export {
+  createHardwareAccount,
+  createHdAccount,
+  createWatchAccount,
+  type CreateHardwareAccountOptions,
+  type CreateHdAccountOptions,
+  type CreateWatchAccountOptions,
+} from './accounts';
 export {
   KADENA_ADDRESS_PREFIX,
   KADENA_DEFAULT_PATH,
