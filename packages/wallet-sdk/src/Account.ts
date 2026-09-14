@@ -2,7 +2,6 @@ import type { HexString } from '@dn-labs/kadena-types/encoding';
 import type { IKeyPair } from '@dn-labs/kadena-types/signing';
 import { hexToBin } from '@dn-labs/kadena-utils/crypto';
 import type {
-  AccountType,
   IAccountBase,
   IAccountOptionsBase,
   IHardwareAccount,
@@ -35,7 +34,7 @@ export abstract class AccountBase implements IAccountBase {
 }
 
 export class HdAccount extends AccountBase implements IHdAccount {
-  public readonly type: AccountType = 'hd';
+  public readonly type = 'hd';
   readonly #signer: SignerFn;
   readonly #exportKeyPair: () => IKeyPair;
 
@@ -55,7 +54,7 @@ export class HdAccount extends AccountBase implements IHdAccount {
 }
 
 export class HardwareAccount extends AccountBase implements IHardwareAccount {
-  public readonly type: AccountType = 'hardware';
+  public readonly type = 'hardware';
   readonly #signer: SignerFn;
 
   constructor(options: IHardwareAccountOptions) {
@@ -69,7 +68,7 @@ export class HardwareAccount extends AccountBase implements IHardwareAccount {
 }
 
 export class WatchAccount extends AccountBase implements IWatchAccount {
-  public readonly type: AccountType = 'watch';
+  public readonly type = 'watch';
 
   constructor(options: IWatchAccountOptions) {
     super(options);
