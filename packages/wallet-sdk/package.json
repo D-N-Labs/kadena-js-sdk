@@ -33,9 +33,9 @@
     "@dn-labs-dev/typescript-config": "workspace:*",
     "@dn-labs-dev/vitest-config": "workspace:*",
     "@dn-labs/kadena-types": "workspace:*",
-    "@vitest/coverage-v8": "4.1.11",
+    "@vitest/coverage-v8": "5.0.0",
     "oxlint": "1.81.0",
     "tsdown": "0.22.14",
-    "vitest": "4.1.11"
+    "vitest": "5.0.0"
   }
 }
