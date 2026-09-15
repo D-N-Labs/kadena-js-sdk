@@ -4,8 +4,6 @@ import { hexToBin } from '@dn-labs/kadena-utils/crypto';
 import type {
   IAccountBase,
   IAccountOptionsBase,
-  IHardwareAccount,
-  IHardwareAccountOptions,
   IHdAccount,
   IHdAccountOptions,
   IScheme,
@@ -46,20 +44,6 @@ export class HdAccount extends AccountBase implements IHdAccount {
 
   public getKeyPair(): IKeyPair {
     return this.#exportKeyPair();
-  }
-
-  public async sign(payload: Uint8Array | string): Promise<Uint8Array> {
-    return this.#signer(payload);
-  }
-}
-
-export class HardwareAccount extends AccountBase implements IHardwareAccount {
-  public readonly type = 'hardware';
-  readonly #signer: SignerFn;
-
-  constructor(options: IHardwareAccountOptions) {
-    super(options);
-    this.#signer = options.signer;
   }
 
   public async sign(payload: Uint8Array | string): Promise<Uint8Array> {

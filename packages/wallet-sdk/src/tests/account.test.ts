@@ -6,21 +6,10 @@ import {
 } from '@dn-labs/kadena-types/signing';
 import { toHex } from '@dn-labs/kadena-utils/crypto';
 import { describe, expect, test, vi } from 'vitest';
-import {
-  AccountBase,
-  HardwareAccount,
-  HdAccount,
-  WatchAccount,
-} from '../Account';
-import {
-  createHardwareAccount,
-  createHdAccount,
-  createWatchAccount,
-} from '../accounts';
+import { AccountBase, HdAccount, WatchAccount } from '../Account';
+import { createHdAccount, createWatchAccount } from '../accounts';
 import {
   CoinType,
-  type IHardwareAccount,
-  type IHardwareWalletScheme,
   type IHdAccount,
   type IHDWalletScheme,
   type IKeyExportable,
@@ -62,18 +51,6 @@ const createMockHDScheme = (): IHDWalletScheme<SignatureAlgorithm.Ed25519> => {
   };
 };
 
-const createMockHardwareScheme =
-  (): IHardwareWalletScheme<SignatureAlgorithm.Ed25519> => {
-    const base: IScheme = createMockScheme();
-    return {
-      ...base,
-      algorithm: SignatureAlgorithm.Ed25519,
-      deriveKeyPair: vi.fn().mockReturnValue({
-        publicKey: dummyPublicKey,
-      }),
-    };
-  };
-
 describe('Account Hierarchy', (): void => {
   test('HdAccount supports sign, getKeyPair, and verify', async (): Promise<void> => {
     const scheme: IScheme = createMockScheme();
@@ -112,29 +89,6 @@ describe('Account Hierarchy', (): void => {
     const isValid: boolean = account.verify('test', mockSig);
     expect(isValid).toBeTruthy();
     expect(scheme.verify).toHaveBeenCalled();
-  });
-
-  test('HardwareAccount supports sign and verify', async (): Promise<void> => {
-    const scheme: IScheme = createMockScheme();
-    const mockSig: Uint8Array = new Uint8Array(64).fill(3);
-
-    const account = new HardwareAccount({
-      type: 'hardware',
-      publicKey: dummyPublicKey,
-      address: `k:${dummyPublicKey}`,
-      index: 1,
-      scheme,
-      signer: async (): Promise<Uint8Array> => mockSig,
-    });
-
-    expect(account).toBeInstanceOf(AccountBase);
-    expect(account.type).toBe('hardware');
-    expect(account.index).toBe(1);
-
-    const signable: ISignable = account;
-    const signature: Uint8Array = await signable.sign('payload');
-    expect(signature).toEqual(mockSig);
-    expect(account.verify('payload', mockSig)).toBeTruthy();
   });
 
   test('WatchAccount supports verify', (): void => {
@@ -228,71 +182,6 @@ describe('createHdAccount', (): void => {
         publicKey: toHex(''),
       }),
     ).toThrow('publicKey is required.');
-  });
-});
-
-describe('createHardwareAccount', (): void => {
-  test('creates a hardware account with explicit index', async (): Promise<void> => {
-    const scheme: IHardwareWalletScheme = createMockHardwareScheme();
-    const mockSigner = vi.fn().mockResolvedValue(new Uint8Array(64).fill(5));
-
-    const account: IHardwareAccount = createHardwareAccount({
-      scheme,
-      publicKey: dummyPublicKey,
-      index: 2,
-      signer: mockSigner,
-    });
-
-    expect(account.type).toBe('hardware');
-    expect(account.publicKey).toBe(dummyPublicKey);
-    expect(account.address).toBe(`k:${dummyPublicKey}`);
-    expect(account.index).toBe(2);
-
-    const sig: Uint8Array = await account.sign('hw-payload');
-    expect(sig).toEqual(new Uint8Array(64).fill(5));
-    expect(mockSigner).toHaveBeenCalledWith('hw-payload');
-  });
-
-  test('creates a hardware account with default index 0', (): void => {
-    const scheme: IHardwareWalletScheme = createMockHardwareScheme();
-    const mockSigner = vi.fn().mockResolvedValue(new Uint8Array(64).fill(5));
-
-    const account: IHardwareAccount = createHardwareAccount({
-      scheme,
-      publicKey: dummyPublicKey,
-      signer: mockSigner,
-    });
-
-    expect(account.index).toBe(0);
-  });
-
-  test('validates required fields', (): void => {
-    const scheme: IHardwareWalletScheme = createMockHardwareScheme();
-    const mockSigner = vi.fn().mockResolvedValue(new Uint8Array(64).fill(5));
-
-    expect((): IHardwareAccount =>
-      createHardwareAccount({
-        publicKey: '' as HexString,
-        scheme,
-        signer: mockSigner,
-      }),
-    ).toThrow('publicKey is required.');
-
-    expect((): IHardwareAccount =>
-      createHardwareAccount({
-        publicKey: dummyPublicKey,
-        scheme: undefined as unknown as IHardwareWalletScheme,
-        signer: mockSigner,
-      }),
-    ).toThrow('scheme is required.');
-
-    expect((): IHardwareAccount =>
-      createHardwareAccount({
-        publicKey: dummyPublicKey,
-        scheme,
-        signer: undefined as unknown as SignerFn,
-      }),
-    ).toThrow('signer is required.');
   });
 });
 

@@ -1,14 +1,7 @@
+export { AccountBase, HdAccount, WatchAccount } from './Account';
 export {
-  AccountBase,
-  HardwareAccount,
-  HdAccount,
-  WatchAccount,
-} from './Account';
-export {
-  createHardwareAccount,
   createHdAccount,
   createWatchAccount,
-  type CreateHardwareAccountOptions,
   type CreateHdAccountOptions,
   type CreateWatchAccountOptions,
 } from './accounts';
