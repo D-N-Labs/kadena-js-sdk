@@ -6,6 +6,5 @@
     "declarationDir": "dist",
     "isolatedDeclarations": true
   },
-  "include": [".generated"],
   "exclude": ["dist", "**/tests/**"]
 }

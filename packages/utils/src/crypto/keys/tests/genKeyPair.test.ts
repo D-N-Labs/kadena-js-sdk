@@ -1,4 +1,4 @@
-import { IKeyPair } from '@dn-labs/kadena-types/wallet';
+import type { IKeyPair } from '@dn-labs/kadena-types/signing';
 import { expect, test } from 'vitest';
 import { genKeyPair } from '../genKeyPair';
 

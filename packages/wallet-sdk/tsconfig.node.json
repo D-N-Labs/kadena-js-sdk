@@ -1,0 +1,7 @@
+{
+  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.node.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationDir": "dist"
+  }
+}

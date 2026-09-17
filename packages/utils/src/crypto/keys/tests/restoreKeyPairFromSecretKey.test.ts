@@ -1,5 +1,5 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
-import type { IKeyPair } from '@dn-labs/kadena-types/wallet';
+import type { IEd25519KeyPair } from '@dn-labs/kadena-types/signing';
 import { expect, test } from 'vitest';
 import { toHex } from '../../encoding';
 import { restoreKeyPairFromSecretKey } from '../restoreKeyPair';
@@ -9,7 +9,7 @@ test('should generate a deterministic ED25519 keypair from a given Kadena secret
     '8693e641ae2bbe9ea802c736f42027b03f86afe63cae315e7169c9c496c17332',
   );
 
-  const keyPair: IKeyPair = restoreKeyPairFromSecretKey(secretKey);
+  const keyPair: IEd25519KeyPair = restoreKeyPairFromSecretKey(secretKey);
 
   expect(keyPair.publicKey).toBe(
     'ba54b224d1924dd98403f5c751abdd10de6cd81b0121800bf7bdbdcfaec7388d',
@@ -19,7 +19,7 @@ test('should generate a deterministic ED25519 keypair from a given Kadena secret
 
 test('should throw for invalid seed length', (): void => {
   const secretKey = 'tooshort' as HexString;
-  expect((): IKeyPair => restoreKeyPairFromSecretKey(secretKey)).toThrow(
+  expect((): IEd25519KeyPair => restoreKeyPairFromSecretKey(secretKey)).toThrow(
     'Seed for IKeyPair generation has bad size',
   );
 });

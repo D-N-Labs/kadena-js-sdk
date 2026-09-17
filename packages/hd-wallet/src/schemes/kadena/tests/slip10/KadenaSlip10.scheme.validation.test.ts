@@ -1,6 +1,7 @@
 import { HexString } from '@dn-labs/kadena-types/encoding';
-import type { IAccount, IKeyPair } from '@dn-labs/kadena-types/wallet';
+import type { IKeyPair } from '@dn-labs/kadena-types/signing';
 import { binToHex, hexToBin, toHex } from '@dn-labs/kadena-utils/crypto';
+import type { IAccount } from '@dn-labs/wallet-sdk';
 import { describe, expect, test } from 'vitest';
 import {
   MAX_HARDENED_INDEX,

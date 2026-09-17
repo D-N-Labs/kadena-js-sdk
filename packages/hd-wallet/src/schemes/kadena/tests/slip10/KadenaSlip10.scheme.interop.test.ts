@@ -1,6 +1,9 @@
 import { HexString } from '@dn-labs/kadena-types/encoding';
-import { SignatureWithHash } from '@dn-labs/kadena-types/signing';
-import type { IAccount, IKeyPair } from '@dn-labs/kadena-types/wallet';
+import {
+  SignatureAlgorithm,
+  SignatureWithHash,
+  type IKeyPair,
+} from '@dn-labs/kadena-types/signing';
 import {
   binToHex,
   hash,
@@ -11,6 +14,7 @@ import {
   signHash,
   toHex,
 } from '@dn-labs/kadena-utils/crypto';
+import { type IAccount } from '@dn-labs/wallet-sdk';
 import { describe, expect, test } from 'vitest';
 import {
   KADENA_ACCOUNT_VECTORS_12,
@@ -172,7 +176,11 @@ describe('KadenaSlip10Scheme with a 24-word mnemonic seed', (): void => {
       expect(account.index).toBe(index);
       expect(
         scheme.deriveKeyPair(seed24(), scheme.buildPath({ index })),
-      ).toEqual({ publicKey, secretKey });
+      ).toEqual({
+        algorithm: SignatureAlgorithm.Ed25519,
+        publicKey,
+        secretKey,
+      });
     },
   );
 

@@ -1,13 +1,8 @@
 import type { Base64Url, HexString } from '@dn-labs/kadena-types/encoding';
 import {
-  CoinType,
-  type IAccount,
-  type IKeyPair,
-  type IPathParams,
-  type IScheme,
-  SchemeAlgorithm,
-  type SchemeId,
-} from '@dn-labs/kadena-types/wallet';
+  SignatureAlgorithm,
+  type IEd25519KeyPair,
+} from '@dn-labs/kadena-types/signing';
 import {
   base64UrlEncodeArr,
   binToHex,
@@ -15,23 +10,33 @@ import {
   signHash,
   verifySig,
 } from '@dn-labs/kadena-utils/crypto';
+import {
+  CoinType,
+  createHdAccount,
+  KADENA_ADDRESS_PREFIX,
+  KADENA_KIP0026_PATH_REGEX,
+  MAX_HARDENED_INDEX,
+  type IBip44PathParams,
+  type IHdAccount,
+  type IHDWalletScheme,
+  type SchemeId,
+} from '@dn-labs/wallet-sdk';
 import { HDKey } from 'micro-key-producer/slip10.js';
-import { Account } from '../../Account';
-import { KADENA_PREFIX } from './kadena.constants';
 
-const KADENA_SLIP10_PATH_REGEX = /^m\/44['h]?\/626['h]?\/(0|[1-9]\d*)['h]?$/i;
-const MAX_HARDENED_INDEX = 2147483647;
-
-export class KadenaSlip10Scheme implements IScheme {
+export class KadenaSlip10Scheme implements IHDWalletScheme<
+  SignatureAlgorithm.Ed25519,
+  IBip44PathParams
+> {
   public readonly id: SchemeId = 'kadena-slip10';
   public readonly coinType: CoinType = CoinType.Kadena;
-  public readonly algorithm: SchemeAlgorithm = SchemeAlgorithm.Ed25519;
+  public readonly algorithm: SignatureAlgorithm.Ed25519 =
+    SignatureAlgorithm.Ed25519;
 
   public getAddress(publicKey: HexString): string {
-    return `${KADENA_PREFIX}${publicKey}`;
+    return `${KADENA_ADDRESS_PREFIX}${publicKey}`;
   }
 
-  public buildPath({ index }: IPathParams): string {
+  public buildPath({ index }: IBip44PathParams): string {
     if (index < 0 || !Number.isInteger(index) || index > MAX_HARDENED_INDEX) {
       throw new Error(`Invalid child index: ${index}`);
     }
@@ -39,7 +44,7 @@ export class KadenaSlip10Scheme implements IScheme {
   }
 
   public validatePath(path: string): boolean {
-    const match: RegExpExecArray | null = KADENA_SLIP10_PATH_REGEX.exec(path);
+    const match: RegExpExecArray | null = KADENA_KIP0026_PATH_REGEX.exec(path);
     if (!match) {
       return false;
     }
@@ -54,8 +59,8 @@ export class KadenaSlip10Scheme implements IScheme {
 
   public deriveKeyPair(
     seed: Uint8Array,
-    derivationPathOrParams: string | IPathParams,
-  ): IKeyPair {
+    derivationPathOrParams: string | IBip44PathParams,
+  ): IEd25519KeyPair {
     let path: string;
     if (typeof derivationPathOrParams === 'string') {
       path = derivationPathOrParams;
@@ -73,39 +78,32 @@ export class KadenaSlip10Scheme implements IScheme {
     const hdKey: HDKey = HDKey.fromMasterSeed(seed).derive(path, true);
 
     return {
+      algorithm: SignatureAlgorithm.Ed25519,
       publicKey: binToHex(hdKey.publicKeyRaw),
       secretKey: binToHex(hdKey.privateKey),
     };
   }
 
-  public getAccount(seed: Uint8Array, index: number = 0): IAccount {
+  public getAccount(seed: Uint8Array, index: number = 0): IHdAccount {
     const derivationPath: string = this.buildPath({ index });
-    const keyPair: IKeyPair = this.deriveKeyPair(seed, derivationPath);
+    const keyPair: IEd25519KeyPair = this.deriveKeyPair(seed, derivationPath);
 
-    return Account.builder()
-      .setPublicKey(keyPair.publicKey)
-      .setIndex(index)
-      .setScheme(this)
-      .setKeyPair(keyPair)
-      .build();
+    return createHdAccount({
+      publicKey: keyPair.publicKey,
+      index,
+      scheme: this,
+      keyPair,
+    });
   }
 
   public sign(
     payload: Uint8Array | string,
-    { publicKey, secretKey }: IKeyPair,
+    keypair: IEd25519KeyPair,
   ): Uint8Array {
-    if (!secretKey) {
-      throw new Error(
-        'Cannot sign payload: secretKey is missing from keypair.',
-      );
-    }
     const payloadBytes: Uint8Array =
       typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
     const hash: Base64Url = base64UrlEncodeArr(payloadBytes);
-    const { sig } = signHash(hash, {
-      publicKey,
-      secretKey,
-    });
+    const { sig } = signHash(hash, keypair);
     if (sig === undefined) {
       throw new Error('Signature is undefined');
     }

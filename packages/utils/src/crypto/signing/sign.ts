@@ -1,6 +1,5 @@
 import type { Base64Url, HexString } from '@dn-labs/kadena-types/encoding';
-import type { SignCommand } from '@dn-labs/kadena-types/signing';
-import type { IKeyPair } from '@dn-labs/kadena-types/wallet';
+import type { IKeyPair, SignCommand } from '@dn-labs/kadena-types/signing';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import {
   base64UrlDecodeArr,

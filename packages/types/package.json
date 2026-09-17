@@ -20,13 +20,6 @@
       "import": "./dist/signing.mjs",
       "require": "./dist/signing.cjs",
       "default": "./dist/signing.mjs"
-    },
-    "./wallet": {
-      "types": "./dist/wallet.d.mts",
-      "development": "./src/wallet/index.ts",
-      "import": "./dist/wallet.mjs",
-      "require": "./dist/wallet.cjs",
-      "default": "./dist/wallet.mjs"
     }
   },
   "scripts": {

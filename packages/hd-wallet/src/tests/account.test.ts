@@ -1,17 +1,24 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
 import {
-  CoinType,
-  type IAccount,
+  type IEd25519KeyPair,
   type IKeyPair,
-  type SignerFn,
-} from '@dn-labs/kadena-types/wallet';
-
+  SignatureAlgorithm,
+} from '@dn-labs/kadena-types/signing';
 import { toHex } from '@dn-labs/kadena-utils/crypto';
+import {
+  AccountBase,
+  CoinType,
+  createHdAccount,
+  createWatchAccount,
+  HdAccount,
+  type IAccount,
+  type IHdAccount,
+  type IWatchAccount,
+  KADENA_ADDRESS_PREFIX,
+  WatchAccount,
+} from '@dn-labs/wallet-sdk';
 import { describe, expect, test } from 'vitest';
-import { Account } from '../Account';
-import { AccountBuilder } from '../account.builder';
-import { HDWallet } from '../HdWallet';
-import { KADENA_PREFIX, KadenaSlip10Scheme } from '../schemes';
+import { HDWallet, KadenaSlip10Scheme } from '../index';
 import {
   MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0,
   VALID_MNEMONIC_12,
@@ -20,100 +27,117 @@ import {
 describe('Account Module', (): void => {
   test('holds identity properties and keypair', async (): Promise<void> => {
     const wallet: HDWallet = await HDWallet.fromMnemonic(VALID_MNEMONIC_12);
-    const account: IAccount = wallet.getAccount(0);
+    const account: IAccount = wallet.getAccount({ index: 0 });
 
-    expect(account).toBeInstanceOf(Account);
+    expect(account).toBeInstanceOf(AccountBase);
+    expect(account).toBeInstanceOf(HdAccount);
     expect(account.publicKey).toBe(MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0);
     expect(account.address).toBe(
-      `${KADENA_PREFIX}${MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0}`,
+      `${KADENA_ADDRESS_PREFIX}${MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0}`,
     );
     expect(account.index).toBe(0);
     expect(account.scheme.id).toBe('kadena-slip10');
     expect(account.scheme.coinType).toBe(CoinType.Kadena);
-    expect(account.canSign).toBe(true);
-    expect(account.hasPrivateKey).toBe(true);
+    expect(account.type).toBe('hd');
 
-    const keyPair: IKeyPair | undefined = account.getKeyPair();
-    expect(keyPair).toBeDefined();
-    expect(keyPair?.publicKey).toBe(MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0);
-    expect(keyPair?.secretKey).toHaveLength(64);
+    if (account.type === 'hd') {
+      const keyPair: IKeyPair = account.getKeyPair();
+      expect(keyPair).toBeDefined();
+      expect(keyPair.publicKey).toBe(MNEMONIC_12_KADENA_PUBLIC_KEY_INDEX_0);
+      expect(keyPair.secretKey).toHaveLength(64);
+      expect(keyPair.algorithm).toBe(SignatureAlgorithm.Ed25519);
+    }
   });
 
   test('signs and verifies payload directly on account instance with bytes and string', async (): Promise<void> => {
     const wallet: HDWallet = await HDWallet.fromMnemonic(VALID_MNEMONIC_12);
-    const account: IAccount = wallet.getAccount(2);
+    const account: IAccount = wallet.getAccount({ index: 2 });
 
     const payload = 'kadena account';
     const payloadBytes: Uint8Array = new TextEncoder().encode(payload);
-    const signatureFromBytes: Uint8Array = await account.sign(payloadBytes);
-    expect(signatureFromBytes).toHaveLength(64);
-    expect(account.verify(payloadBytes, signatureFromBytes)).toBeTruthy();
-    expect(
-      account.verify(
-        new TextEncoder().encode('other payload'),
-        signatureFromBytes,
-      ),
-    ).toBeFalsy();
 
-    const signatureFromStr: Uint8Array = await account.sign(payload);
-    expect(signatureFromStr).toEqual(signatureFromBytes);
-    expect(account.verify(payload, signatureFromStr)).toBeTruthy();
-    expect(account.verify('other string', signatureFromStr)).toBeFalsy();
+    if (account.type !== 'watch') {
+      const signatureFromBytes: Uint8Array = await account.sign(payloadBytes);
+      expect(signatureFromBytes).toHaveLength(64);
+      expect(account.verify(payloadBytes, signatureFromBytes)).toBeTruthy();
+      expect(
+        account.verify(
+          new TextEncoder().encode('other payload'),
+          signatureFromBytes,
+        ),
+      ).toBeFalsy();
+
+      const signatureFromStr: Uint8Array = await account.sign(payload);
+      expect(signatureFromStr).toEqual(signatureFromBytes);
+      expect(account.verify(payload, signatureFromStr)).toBeTruthy();
+      expect(account.verify('other string', signatureFromStr)).toBeFalsy();
+    }
   });
 
-  describe('AccountBuilder', (): void => {
+  describe('Factory Functions', (): void => {
     const scheme = new KadenaSlip10Scheme();
     const publicKey: HexString = toHex('a'.repeat(64));
 
-    test('builds a watch-only account without keypair or signer', async (): Promise<void> => {
-      const account: Account = Account.builder()
-        .setPublicKey(publicKey)
-        .setScheme(scheme)
-        .setIndex(5)
-        .build();
+    test('creates a watch account with createWatchAccount', async (): Promise<void> => {
+      const account: IWatchAccount = createWatchAccount({
+        publicKey,
+        scheme,
+      });
 
+      expect(account).toBeInstanceOf(AccountBase);
+      expect(account).toBeInstanceOf(WatchAccount);
       expect(account.publicKey).toBe(publicKey);
-      expect(account.address).toBe(`${KADENA_PREFIX}${publicKey}`);
-      expect(account.index).toBe(5);
+      expect(account.address).toBe(`${KADENA_ADDRESS_PREFIX}${publicKey}`);
+      expect(account.index).toBe(NaN);
       expect(account.scheme).toBe(scheme);
-      expect(account.canSign).toBe(false);
-      expect(account.hasPrivateKey).toBe(false);
-      expect(account.getKeyPair()).toBeUndefined();
-
-      await expect(account.sign('test')).rejects.toThrow(
-        'Account does not have signing capabilities.',
-      );
+      expect(account.type).toBe('watch');
     });
 
-    test('builds an account with an external async signer', async (): Promise<void> => {
-      const mockSignature: Uint8Array = new Uint8Array(64).fill(7);
-      const signerCallback: SignerFn = async (
-        _payload: Uint8Array | string,
-      ): Promise<Uint8Array> => mockSignature;
+    test('creates a hd account with createHdAccount', async (): Promise<void> => {
+      const wallet: HDWallet = await HDWallet.fromMnemonic(VALID_MNEMONIC_12);
+      const keyPair: IEd25519KeyPair = wallet.deriveKeyPair({
+        index: 0,
+      }) as IEd25519KeyPair;
 
-      const account: Account = new AccountBuilder()
-        .setPublicKey(publicKey)
-        .setIndex(0)
-        .setScheme(scheme)
-        .setSigner(signerCallback)
-        .build();
+      const account: IHdAccount = createHdAccount({
+        publicKey: keyPair.publicKey,
+        index: 0,
+        scheme,
+        keyPair,
+      });
 
-      expect(account.canSign).toBe(true);
-      expect(account.hasPrivateKey).toBe(false);
-      expect(account.getKeyPair()).toBeUndefined();
+      expect(account).toBeInstanceOf(AccountBase);
+      expect(account).toBeInstanceOf(HdAccount);
+      expect(account.type).toBe('hd');
+      expect(account.address).toBe(`k:${keyPair.publicKey}`);
+      expect(account.getKeyPair()).toEqual(keyPair);
 
-      const signature: Uint8Array = await account.sign('hardware payload');
-      expect(signature).toEqual(mockSignature);
+      const signature: Uint8Array = await account.sign('test');
+      expect(signature).toHaveLength(64);
+      expect(account.verify('test', signature)).toBe(true);
     });
 
-    test('validates missing required properties', (): void => {
-      expect((): Account => new AccountBuilder().build()).toThrow(
-        'AccountBuilder: publicKey is required.',
-      );
+    test('validates missing required properties across factory functions', (): void => {
+      expect((): IWatchAccount =>
+        createWatchAccount({
+          publicKey: '' as HexString,
+          scheme,
+        }),
+      ).toThrow('publicKey is required.');
 
-      expect((): Account =>
-        new AccountBuilder().setPublicKey(publicKey).build(),
-      ).toThrow('AccountBuilder: scheme is required.');
+      expect((): IWatchAccount =>
+        createWatchAccount({
+          publicKey,
+          scheme: undefined as any,
+        }),
+      ).toThrow('scheme is required.');
+
+      expect((): IHdAccount =>
+        createHdAccount({
+          scheme: undefined as any,
+          keyPair: undefined as any,
+        }),
+      ).toThrow('scheme is required.');
     });
   });
 });
