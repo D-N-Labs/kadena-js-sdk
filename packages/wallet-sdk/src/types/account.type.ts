@@ -25,6 +25,11 @@ export interface IHdAccountOptions extends IAccountOptionsBase {
   readonly exportKeyPair: () => IKeyPair;
 }
 
+export interface IHardwareAccountOptions extends IAccountOptionsBase {
+  readonly type: 'hardware';
+  readonly signer: SignerFn;
+}
+
 export interface IWatchAccountOptions extends IAccountOptionsBase {
   readonly type: 'watch';
 }
@@ -41,8 +46,12 @@ export interface IHdAccount extends IAccountBase, ISignable, IKeyExportable {
   readonly type: 'hd';
 }
 
+export interface IHardwareAccount extends IAccountBase, ISignable {
+  readonly type: 'hardware';
+}
+
 export interface IWatchAccount extends IAccountBase {
   readonly type: 'watch';
 }
 
-export type IAccount = IHdAccount | IWatchAccount;
+export type IAccount = IHdAccount | IHardwareAccount | IWatchAccount;

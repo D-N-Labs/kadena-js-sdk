@@ -2,6 +2,7 @@ import type { HexString } from '@dn-labs/kadena-types/encoding';
 import {
   type AlgorithmKeyPairMap,
   type IKeyPair,
+  type IPublicKey,
   SignatureAlgorithm,
 } from '@dn-labs/kadena-types/signing';
 import type { IAccount } from './account.type';
@@ -28,6 +29,11 @@ export interface IBip44PathParams extends IPathParams {
 
 export interface IChainweaverPathParams extends IPathParams {
   readonly account?: number;
+}
+
+export interface IHardwarePathParams extends IPathParams {
+  readonly account?: number;
+  readonly deviceId?: string;
 }
 
 export interface IScheme<

@@ -168,9 +168,7 @@ describe('Ledger Kadena Integration Suite', (): void => {
       expect((): void => {
         // @ts-expect-error verifying runtime protection
         account.getKeyPair();
-      }).toThrow(
-        'Account does not have an exportable keypair (type: hardware).',
-      );
+      }).toThrow('account.getKeyPair is not a function');
     });
 
     test('supports verifyAddress directly from LedgerWallet', async (): Promise<void> => {

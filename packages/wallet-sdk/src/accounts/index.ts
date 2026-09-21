@@ -1,4 +1,8 @@
 export {
+  createHardwareAccount,
+  type CreateHardwareAccountOptions,
+} from './createHardwareAccount';
+export {
   createHdAccount,
   type CreateHdAccountOptions,
 } from './createHdAccount';

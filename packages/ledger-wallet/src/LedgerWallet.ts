@@ -1,9 +1,9 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
-import type {
+import {
+  createHardwareAccount,
   IHardwareAccount,
   IHardwareWalletScheme,
 } from '@dn-labs/wallet-sdk';
-import { HardwareAccountBuilder } from '@dn-labs/wallet-sdk';
 import type {
   GetAppAndVersionResponse,
   TransportFactory,
@@ -81,11 +81,11 @@ export class LedgerWallet {
     const { publicKey }: { publicKey: HexString } =
       await this.#client.getPublicKey(path, prompt);
 
-    return new HardwareAccountBuilder()
-      .setPublicKey(publicKey)
-      .setIndex(index)
-      .setScheme(this.#scheme)
-      .setSigner(async (payload: Uint8Array | string): Promise<Uint8Array> => {
+    return createHardwareAccount({
+      publicKey,
+      index,
+      scheme: this.#scheme,
+      signer: async (payload: Uint8Array | string): Promise<Uint8Array> => {
         this.assertNotClosed();
         const payloadBytes: Uint8Array =
           typeof payload === 'string'
@@ -95,8 +95,8 @@ export class LedgerWallet {
           return this.#client.signHash(path, payloadBytes);
         }
         return this.#client.signTx(path, payloadBytes);
-      })
-      .build();
+      },
+    });
   }
 
   public async sign(

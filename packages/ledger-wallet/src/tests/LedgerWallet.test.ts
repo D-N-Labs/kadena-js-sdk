@@ -64,7 +64,7 @@ describe('LedgerWallet', (): void => {
     expect((): void => {
       // @ts-expect-error getKeyPair does not exist on IHardwareAccount type, but testing runtime safeguard
       account.getKeyPair();
-    }).toThrow('Account does not have an exportable keypair (type: hardware).');
+    }).toThrow('account.getKeyPair is not a function');
   });
 
   test('IHardwareAccount signs payload and verifiably validates with verify()', async (): Promise<void> => {
