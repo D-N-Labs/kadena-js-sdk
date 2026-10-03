@@ -5,8 +5,12 @@ import type { HexString } from '@dn-labs/kadena-types/encoding';
 export interface PactCommandPayload {
   readonly cmd: string;
   readonly hash: string;
-  readonly sigs: Array<{ readonly sig: string }>;
+  readonly sigs: Signature[];
 }
+
+export type Signature = {
+  readonly sig: string;
+};
 
 export interface TransferTxParams {
   readonly path?: string;
