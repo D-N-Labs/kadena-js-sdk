@@ -8,4 +8,4 @@ export * from './mock';
 export * from './path';
 export * from './transports';
 export * from './types';
-export * from './utils/apduStreamer';
+export * from './utils/apduStreamer.utils';

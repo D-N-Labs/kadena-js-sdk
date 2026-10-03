@@ -6,6 +6,7 @@ import type {
   TransportFactory,
 } from '@ledgerhq/device-management-kit';
 import { describe, expect, test } from 'vitest';
+import { GetPublicKeyResult } from '../commands';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { LedgerWallet } from '../LedgerWallet';
 import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
@@ -88,8 +89,12 @@ describe('LedgerWallet', (): void => {
     const wallet: LedgerWallet = await createTestWallet();
 
     const payload: Uint8Array = new Uint8Array([10, 20, 30]);
-    const sig: Uint8Array = await wallet.sign(payload, { index: 3 });
-    const pk: HexString = await wallet.getPublicKey({ index: 3 });
+    const sig: Uint8Array = await wallet.sign(payload, {
+      index: 3,
+    });
+    const pk: HexString = await wallet.getPublicKey({
+      index: 3,
+    });
 
     const isValid: boolean = wallet.verify(payload, sig, hexToBin(pk));
     expect(isValid).toBe(true);
@@ -141,12 +146,13 @@ describe('LedgerWallet', (): void => {
       await KadenaLedgerClient.createWithTransport(factory);
     const wallet: LedgerWallet = new LedgerWallet(client);
 
-    const addr: { publicKey: HexString; address: string } =
-      await wallet.verifyAddress({ pathParams: { index: 2 } });
+    const addr: GetPublicKeyResult = await wallet.verifyAddress({
+      index: 2,
+    });
     expect(addr.publicKey).toHaveLength(64);
 
     const acc: IHardwareAccount = await wallet.getAccount({
-      pathParams: { index: 2 },
+      index: 2,
       prompt: false,
     });
     expect(acc.index).toBe(2);
@@ -157,7 +163,7 @@ describe('LedgerWallet', (): void => {
     const directHashSig: Uint8Array = await wallet.sign(
       new Uint8Array(32).fill(0x88),
       {
-        pathParams: { index: 1 },
+        index: 1,
       },
     );
     expect(directHashSig).toHaveLength(64);

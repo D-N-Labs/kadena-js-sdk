@@ -34,7 +34,7 @@ import type {
   TransferCrossChainTxParams,
   TransferTxParams,
 } from './types';
-import { streamChunkedApdu } from './utils/apduStreamer';
+import { streamChunkedApdu } from './utils';
 
 export type KadenaClientOptions = {
   dmk: DeviceManagementKit;

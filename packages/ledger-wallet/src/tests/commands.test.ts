@@ -11,7 +11,6 @@ import {
   SignHashCommand,
   SignTransferTxCommand,
   SignTxCommand,
-  TransferTxParams,
 } from '../commands';
 import {
   CLA_KADENA,
@@ -25,6 +24,11 @@ import {
   SW_USER_REJECTED,
 } from '../constants';
 import { KadenaCommandError, type KadenaCommandErrorCode } from '../errors';
+import {
+  type BuildTransactionResult,
+  TransactionType,
+  type TransferTxParams,
+} from '../types';
 
 function makeApduResponse(
   data: Uint8Array,
@@ -339,17 +343,28 @@ describe('Kadena DMK Custom Commands', (): void => {
       const apdu: Apdu = command.getApdu();
       expect(apdu.data.length).toBe(0);
     });
+  });
 
-    it('parses valid transfer response and constructs pact command JSON for transfer, transfer-create, and cross-chain', (): void => {
-      const sig: Uint8Array = new Uint8Array(64).fill(0x33);
-      const pub: Uint8Array = new Uint8Array(32).fill(0x44);
+  describe('SignTransferTxCommand.parseResponse', (): void => {
+    const makeValidResponse = (): ApduResponse => {
       const data: Uint8Array = new Uint8Array(96);
-      data.set(sig, 0);
-      data.set(pub, 64);
-      const response: ApduResponse = makeApduResponse(data, SW_OK);
+      data.set(new Uint8Array(64).fill(0x33), 0); // signature
+      data.set(new Uint8Array(32).fill(0x44), 64); // public key
+      return makeApduResponse(data, SW_OK);
+    };
 
-      // txType 0 (transfer)
-      const cmd0: SignTransferTxCommand = new SignTransferTxCommand({
+    const expectPactCmd = (
+      result: CommandResult<BuildTransactionResult, KadenaCommandErrorCode>,
+    ): string => {
+      expect(isSuccessCommandResult(result)).toBe(true);
+      if (!isSuccessCommandResult(result)) {
+        throw new Error('expected a success result');
+      }
+      return result.data.pactPayload.cmd;
+    };
+
+    const makeTransferCmd = (): SignTransferTxCommand =>
+      new SignTransferTxCommand({
         params: {
           recipient: 'k:1111',
           amount: 10,
@@ -358,108 +373,140 @@ describe('Kadena DMK Custom Commands', (): void => {
           namespace: 'free',
           module: 'coin',
         },
-        txType: 0,
+        txType: TransactionType.TRANSFER,
       });
-      const res0 = cmd0.parseResponse(response);
-      expect(isSuccessCommandResult(res0)).toBe(true);
-      if (isSuccessCommandResult(res0)) {
-        expect(res0.data.pact_command.cmd).toContain('free.coin.transfer');
-      }
 
-      // txType 1 (transfer-create)
-      const cmd1: SignTransferTxCommand = new SignTransferTxCommand({
-        params: {
-          recipient: '2222',
-          amount: '20.0',
-          chainId: 0,
-          network: 'mainnet01',
-        },
-        txType: 1,
-      });
-      const res1 = cmd1.parseResponse(response);
-      expect(isSuccessCommandResult(res1)).toBe(true);
-      if (isSuccessCommandResult(res1)) {
-        expect(res1.data.pact_command.cmd).toContain('coin.transfer-create');
-      }
+    describe('transfer', (): void => {
+      it('builds a namespaced transfer command', (): void => {
+        const cmd: SignTransferTxCommand = makeTransferCmd();
 
-      // @todo
-      // txType 2 (transfer-crosschain)
-      const cmd2: SignTransferTxCommand = new SignTransferTxCommand({
-        params: {
-          recipient: 'k:3333',
-          amount: 5,
-          chainId: 0,
-          //targetChain: 1,
-          network: 'mainnet01',
-        },
-        txType: 2,
-      });
-      const res2 = cmd2.parseResponse(response);
-      expect(isSuccessCommandResult(res2)).toBe(true);
-      if (isSuccessCommandResult(res2)) {
-        expect(res2.data.pact_command.cmd).toContain(
-          'coin.transfer-crosschain',
+        const pactCmd: string = expectPactCmd(
+          cmd.parseResponse(makeValidResponse()),
         );
-      }
 
-      // txType 1 with namespace/module and amount string without dot
-      const cmd1Namespace: SignTransferTxCommand = new SignTransferTxCommand({
-        params: {
-          recipient: '2222',
-          amount: '20',
-          chainId: 0,
-          network: 'mainnet01',
-          namespace: 'ns',
-          module: 'mod',
-        },
-        txType: 1,
+        expect(pactCmd).toContain('free.coin.transfer');
       });
-      const res1Ns = cmd1Namespace.parseResponse(response);
-      expect(isSuccessCommandResult(res1Ns)).toBe(true);
-      if (isSuccessCommandResult(res1Ns)) {
-        expect(res1Ns.data.pact_command.cmd).toContain(
-          'ns.mod.transfer-create',
-        );
-        expect(res1Ns.data.pact_command.cmd).toContain('20.0');
-      }
+    });
 
-      // txType 2 with namespace/module and decimal number amount
-      const cmd2Namespace: SignTransferTxCommand = new SignTransferTxCommand({
-        params: {
-          recipient: 'k:3333',
-          amount: 5.5,
-          chainId: 0,
-          network: 'mainnet01',
-          namespace: 'ns',
-          module: 'mod',
-        },
-        txType: 2,
+    describe('transfer-create', (): void => {
+      it('builds a transfer-create command with the default module', (): void => {
+        const cmd: SignTransferTxCommand = new SignTransferTxCommand({
+          params: {
+            recipient: '2222',
+            amount: '20.0',
+            chainId: 0,
+            network: 'mainnet01',
+          },
+          txType: TransactionType.TRANSFER_CREATE,
+        });
+
+        const pactCmd: string = expectPactCmd(
+          cmd.parseResponse(makeValidResponse()),
+        );
+
+        expect(pactCmd).toContain('coin.transfer-create');
       });
-      const res2Ns = cmd2Namespace.parseResponse(response);
-      expect(isSuccessCommandResult(res2Ns)).toBe(true);
-      if (isSuccessCommandResult(res2Ns)) {
-        expect(res2Ns.data.pact_command.cmd).toContain(
-          'ns.mod.transfer-crosschain',
+
+      it('uses namespace/module and normalizes an integer-string amount to a decimal', (): void => {
+        const cmd: SignTransferTxCommand = new SignTransferTxCommand({
+          params: {
+            recipient: '2222',
+            amount: '20',
+            chainId: 0,
+            network: 'mainnet01',
+            namespace: 'ns',
+            module: 'mod',
+          },
+          txType: TransactionType.TRANSFER_CREATE,
+        });
+
+        const pactCmd: string = expectPactCmd(
+          cmd.parseResponse(makeValidResponse()),
         );
-        expect(res2Ns.data.pact_command.cmd).toContain('5.5');
-      }
 
-      // without params in command
-      const cmdNoParams: SignTransferTxCommand = new SignTransferTxCommand({});
-      const resNoParams = cmdNoParams.parseResponse(response);
-      expect(isSuccessCommandResult(resNoParams)).toBe(true);
+        expect(pactCmd).toContain('ns.mod.transfer-create');
+        expect(pactCmd).toContain('20.0');
+      });
+    });
 
-      // truncated response
-      const resTruncated = cmd0.parseResponse(
-        makeApduResponse(new Uint8Array(50), SW_OK),
-      );
-      expect(isSuccessCommandResult(resTruncated)).toBe(false);
+    describe('transfer-crosschain', (): void => {
+      it('builds a transfer-crosschain command with the default module', (): void => {
+        const cmd: SignTransferTxCommand = new SignTransferTxCommand({
+          params: {
+            recipient: 'k:3333',
+            amount: 5,
+            chainId: 0,
+            targetChain: 1,
+            network: 'mainnet01',
+          },
+          txType: TransactionType.TRANSFER_CROSSCHAIN,
+        });
 
-      // error response
-      const resError = cmd0.parseResponse(
-        makeApduResponse(new Uint8Array(0), SW_USER_REJECTED),
-      );
-      expect(isSuccessCommandResult(resError)).toBe(false);
+        const pactCmd: string = expectPactCmd(
+          cmd.parseResponse(makeValidResponse()),
+        );
+
+        expect(pactCmd).toContain('coin.transfer-crosschain');
+      });
+
+      it('uses namespace/module and keeps a decimal number amount', (): void => {
+        const cmd: SignTransferTxCommand = new SignTransferTxCommand({
+          params: {
+            recipient: 'k:3333',
+            amount: 5.5,
+            chainId: 0,
+            targetChain: 1,
+            network: 'mainnet01',
+            namespace: 'ns',
+            module: 'mod',
+          },
+          txType: TransactionType.TRANSFER_CROSSCHAIN,
+        });
+
+        const pactCmd: string = expectPactCmd(
+          cmd.parseResponse(makeValidResponse()),
+        );
+
+        expect(pactCmd).toContain('ns.mod.transfer-crosschain');
+        expect(pactCmd).toContain('5.5');
+      });
+    });
+
+    describe('edge cases', (): void => {
+      it('succeeds when the command has no params', (): void => {
+        const cmd: SignTransferTxCommand = new SignTransferTxCommand({});
+
+        const result: CommandResult<
+          BuildTransactionResult,
+          KadenaCommandErrorCode
+        > = cmd.parseResponse(makeValidResponse());
+
+        expect(isSuccessCommandResult(result)).toBe(true);
+      });
+
+      it('fails on a truncated response', (): void => {
+        const cmd: SignTransferTxCommand = makeTransferCmd();
+
+        const result: CommandResult<
+          BuildTransactionResult,
+          KadenaCommandErrorCode
+        > = cmd.parseResponse(makeApduResponse(new Uint8Array(50), SW_OK));
+
+        expect(isSuccessCommandResult(result)).toBe(false);
+      });
+
+      it('fails on a user-rejected response', (): void => {
+        const cmd: SignTransferTxCommand = makeTransferCmd();
+
+        const result: CommandResult<
+          BuildTransactionResult,
+          KadenaCommandErrorCode
+        > = cmd.parseResponse(
+          makeApduResponse(new Uint8Array(0), SW_USER_REJECTED),
+        );
+
+        expect(isSuccessCommandResult(result)).toBe(false);
+      });
     });
   });
 });

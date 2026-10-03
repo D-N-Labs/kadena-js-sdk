@@ -1,5 +1,11 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
 
+export enum TransactionType {
+  TRANSFER,
+  TRANSFER_CREATE,
+  TRANSFER_CROSSCHAIN,
+}
+
 // @todo: replace with actual pact types from the kadena-client
 
 export interface PactCommandPayload {
@@ -18,6 +24,7 @@ export interface TransferTxParams {
   readonly module?: string;
   readonly recipient: string;
   readonly amount: string | number;
+  readonly targetChain?: number;
   readonly chainId: number;
   readonly network: string;
   readonly gasPrice?: string | number;
@@ -34,5 +41,5 @@ export interface TransferCrossChainTxParams extends TransferTxParams {
 export interface BuildTransactionResult {
   readonly pubkey: HexString;
   readonly signature: HexString;
-  readonly pact_command: PactCommandPayload;
+  readonly pactPayload: PactCommandPayload;
 }

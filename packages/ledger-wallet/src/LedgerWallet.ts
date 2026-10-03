@@ -8,6 +8,7 @@ import type {
   GetAppAndVersionResponse,
   TransportFactory,
 } from '@ledgerhq/device-management-kit';
+import type { GetPublicKeyResult } from './commands';
 import { KadenaLedgerClient } from './KadenaLedgerClient';
 import { KadenaLedgerScheme } from './KadenaLedgerScheme';
 import type {
@@ -54,9 +55,7 @@ export class LedgerWallet {
     options?: LedgerDerivationOptions,
   ): Promise<HexString> {
     this.assertNotClosed();
-    const { index, prompt }: { index: number; prompt: boolean } =
-      this.resolveOptions(options);
-    const path: string = this.#scheme.buildPath({ index });
+    const { path, prompt } = this.resolveDerivation(options);
     const { publicKey }: { publicKey: HexString } =
       await this.#client.getPublicKey(path, prompt);
     return publicKey;
@@ -64,10 +63,9 @@ export class LedgerWallet {
 
   public async verifyAddress(
     options?: LedgerDerivationOptions,
-  ): Promise<{ publicKey: HexString; address: string }> {
+  ): Promise<GetPublicKeyResult> {
     this.assertNotClosed();
-    const { index }: { index: number } = this.resolveOptions(options);
-    const path: string = this.#scheme.buildPath({ index });
+    const { path } = this.resolveDerivation(options);
     return this.#client.verifyAddress(path);
   }
 
@@ -75,9 +73,7 @@ export class LedgerWallet {
     options?: LedgerDerivationOptions,
   ): Promise<IHardwareAccount> {
     this.assertNotClosed();
-    const { index, prompt }: { index: number; prompt: boolean } =
-      this.resolveOptions(options);
-    const path: string = this.#scheme.buildPath({ index });
+    const { path, prompt, index } = this.resolveDerivation(options);
     const { publicKey }: { publicKey: HexString } =
       await this.#client.getPublicKey(path, prompt);
 
@@ -104,8 +100,7 @@ export class LedgerWallet {
     options?: LedgerDerivationOptions,
   ): Promise<Uint8Array> {
     this.assertNotClosed();
-    const { index }: { index: number } = this.resolveOptions(options);
-    const path: string = this.#scheme.buildPath({ index });
+    const { path } = this.resolveDerivation(options);
     const payloadBytes: Uint8Array =
       typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
     if (payloadBytes.length === 32) {
@@ -152,19 +147,19 @@ export class LedgerWallet {
     return this._closed;
   }
 
-  private resolveOptions(options?: LedgerDerivationOptions): {
+  private resolveDerivation(options: LedgerDerivationOptions = {}): {
     index: number;
     prompt: boolean;
+    path: string;
   } {
-    if (options) {
-      return {
-        index: options.pathParams?.index ?? options.index ?? 0,
-        prompt: options.prompt ?? false,
-      };
-    }
+    const { prompt = false, index = 0 } = options;
+    const path: string = this.#scheme.buildPath({
+      index,
+    });
     return {
-      index: 0,
-      prompt: false,
+      index,
+      path,
+      prompt,
     };
   }
 }

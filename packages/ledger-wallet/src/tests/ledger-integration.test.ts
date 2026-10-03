@@ -6,10 +6,11 @@ import type {
   TransportFactory,
 } from '@ledgerhq/device-management-kit';
 import { describe, expect, test } from 'vitest';
-import type { BuildTransactionResult, GetPublicKeyResult } from '../commands';
+import type { GetPublicKeyResult } from '../commands';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { LedgerWallet } from '../LedgerWallet';
 import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
+import { BuildTransactionResult } from '../types';
 
 describe('Ledger Kadena Integration Suite', (): void => {
   async function createClient(
@@ -221,10 +222,10 @@ describe('Ledger Kadena Integration Suite', (): void => {
 
       expect(result.pubkey).toHaveLength(64);
       expect(result.signature).toHaveLength(128);
-      expect(result.pact_command.cmd).toContain('coin.transfer');
-      expect(result.pact_command.cmd).toContain('1.5');
-      expect(result.pact_command.hash).toBeDefined();
-      expect(result.pact_command.sigs[0]?.sig).toBe(result.signature);
+      expect(result.pactPayload.cmd).toContain('coin.transfer');
+      expect(result.pactPayload.cmd).toContain('1.5');
+      expect(result.pactPayload.hash).toBeDefined();
+      expect(result.pactPayload.sigs[0]?.sig).toBe(result.signature);
     });
 
     test('signs coin.transfer-create transaction', async (): Promise<void> => {
@@ -238,8 +239,8 @@ describe('Ledger Kadena Integration Suite', (): void => {
         network: 'testnet06',
       });
 
-      expect(result.pact_command.cmd).toContain('coin.transfer-create');
-      expect(result.pact_command.cmd).toContain('10.0');
+      expect(result.pactPayload.cmd).toContain('coin.transfer-create');
+      expect(result.pactPayload.cmd).toContain('10.0');
     });
 
     test('signs cross-chain transfer transaction', async (): Promise<void> => {
@@ -255,8 +256,8 @@ describe('Ledger Kadena Integration Suite', (): void => {
           network: 'mainnet01',
         });
 
-      expect(result.pact_command.cmd).toContain('coin.transfer-crosschain');
-      expect(result.pact_command.cmd).toContain('"1"');
+      expect(result.pactPayload.cmd).toContain('coin.transfer-crosschain');
+      expect(result.pactPayload.cmd).toContain('"1"');
     });
 
     test('rejects cross-chain transfer if sender and recipient chains are identical', async (): Promise<void> => {

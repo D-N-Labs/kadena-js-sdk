@@ -1,6 +1,6 @@
 import { ApduResponse } from '@ledgerhq/device-management-kit';
 import { describe, expect, it } from 'vitest';
-import { streamChunkedApdu } from '../utils/apduStreamer';
+import { streamChunkedApdu } from '../utils';
 
 describe('streamChunkedApdu', () => {
   function makeApduResponse(status = 0x9000): ApduResponse {

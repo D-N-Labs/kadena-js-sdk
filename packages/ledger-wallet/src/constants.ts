@@ -23,6 +23,3 @@ export const SW_WRONG_LENGTH: number = 0x6700;
 export const SW_WRONG_P1P2: number = 0x6b00;
 export const SW_INS_NOT_SUPPORTED: number = 0x6d00;
 export const SW_CLA_NOT_SUPPORTED: number = 0x6e00;
-
-export const KADENA_DEFAULT_PATH: string = "m/44'/626'/0'";
-export const MAX_HARDENED_INDEX: number = 2147483647;

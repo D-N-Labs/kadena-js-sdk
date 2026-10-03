@@ -9,10 +9,11 @@ import {
 } from '@ledgerhq/device-management-kit';
 import { firstValueFrom } from 'rxjs';
 import { describe, expect, it, test } from 'vitest';
-import type { BuildTransactionResult, GetPublicKeyResult } from '../commands';
+import type { GetPublicKeyResult } from '../commands';
 import { KadenaCommandError } from '../errors';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
+import type { BuildTransactionResult } from '../types';
 
 describe('KadenaLedgerClient', (): void => {
   async function createTestClient(
@@ -151,7 +152,7 @@ describe('KadenaLedgerClient', (): void => {
       });
       expect(t1.signature).toHaveLength(128);
       expect(t1.pubkey).toHaveLength(64);
-      expect(t1.pact_command.cmd).toContain('coin.transfer');
+      expect(t1.pactPayload.cmd).toContain('coin.transfer');
 
       const t2: BuildTransactionResult = await client.signTransferTx({
         recipient:
@@ -176,7 +177,7 @@ describe('KadenaLedgerClient', (): void => {
       });
 
       expect(res.signature).toHaveLength(128);
-      expect(res.pact_command.cmd).toContain('coin.transfer-create');
+      expect(res.pactPayload.cmd).toContain('coin.transfer-create');
     });
 
     test('signs structured transfer-crosschain transaction', async (): Promise<void> => {
@@ -193,7 +194,7 @@ describe('KadenaLedgerClient', (): void => {
       );
 
       expect(res.signature).toHaveLength(128);
-      expect(res.pact_command.cmd).toContain('coin.transfer-crosschain');
+      expect(res.pactPayload.cmd).toContain('coin.transfer-crosschain');
     });
 
     test('throws when cross-chain transfer recipient chain is identical to sender chain', async (): Promise<void> => {

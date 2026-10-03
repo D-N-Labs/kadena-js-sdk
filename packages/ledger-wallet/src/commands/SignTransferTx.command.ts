@@ -11,46 +11,19 @@ import {
 import { CLA_KADENA, INS_SIGN_TRANSFER_TX } from '../constants';
 import type { KadenaCommandErrorCode } from '../errors';
 import { serializeBip32Path } from '../path';
-import type {
-  BuildTransactionResult,
-  TransferCrossChainTxParams,
-  TransferTxParams,
+import {
+  type BuildTransactionResult,
+  TransactionType,
+  type TransferTxParams,
 } from '../types';
+import { concatBuffers, textPayload } from '../utils';
 import { BaseKadenaCommand } from './BaseKadena.command';
-
-export type {
-  BuildTransactionResult,
-  TransferCrossChainTxParams,
-  TransferTxParams,
-};
 
 export interface SignTransferTxCommandArgs {
   readonly params?: TransferTxParams;
-  readonly txType?: number;
+  readonly txType?: TransactionType;
   readonly p1?: number;
   readonly rawChunkPayload?: Uint8Array;
-}
-
-export function textPayload(txt: string): Uint8Array {
-  const bytes: Uint8Array = new TextEncoder().encode(txt);
-  const out: Uint8Array = new Uint8Array(1 + bytes.length);
-  out[0] = bytes.length;
-  out.set(bytes, 1);
-  return out;
-}
-
-export function concatBuffers(buffers: readonly Uint8Array[]): Uint8Array {
-  const total: number = buffers.reduce(
-    (acc: number, b: Uint8Array) => acc + b.length,
-    0,
-  );
-  const out: Uint8Array = new Uint8Array(total);
-  let offset: number = 0;
-  for (const b of buffers) {
-    out.set(b, offset);
-    offset += b.length;
-  }
-  return out;
 }
 
 export function buildTransferPayload(
@@ -134,8 +107,6 @@ export function constructPactCommand(
   ).toString();
   const ttl: string = (params.ttl ?? '600').toString();
   const nonce: string = params.nonce ?? '';
-  const targetChain: number = params.targetChain ?? 0;
-  const recipientChainId: string = targetChain.toString();
 
   let cmd: string = `{"networkId":"${params.network}"`;
   if (txType === 0) {
@@ -153,6 +124,13 @@ export function constructPactCommand(
         : `(${namespace_}.${module_}.transfer-create`;
     cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" (read-keyset \\"ks\\") ${amountStr})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amountStr}],"name":"${namespace_ === '' ? 'coin' : `${namespace_}.${module_}`}.TRANSFER"},{"args":[],"name":"coin.GAS"}]}]`;
   } else {
+    const targetChain: number | undefined = params.targetChain;
+
+    if (!targetChain) {
+      throw new Error('targetChain is required');
+    }
+
+    const recipientChainId: string = targetChain.toString();
     cmd += `,"payload":{"exec":{"data":{"ks":{"pred":"keys-all","keys":["${recipient}"]}},"code":"`;
     cmd +=
       namespace_ === ''
@@ -167,7 +145,7 @@ export function constructPactCommand(
   return {
     pubkey,
     signature,
-    pact_command: {
+    pactPayload: {
       cmd,
       hash: cmdHash,
       sigs: [{ sig: signature }],
@@ -223,7 +201,7 @@ export class SignTransferTxCommand extends BaseKadenaCommand<
         data: {
           pubkey,
           signature,
-          pact_command: {
+          pactPayload: {
             cmd: '',
             hash: '',
             sigs: [{ sig: signature }],
