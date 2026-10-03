@@ -8,13 +8,17 @@ import { toHex } from '@dn-labs/kadena-utils/crypto';
 import {
   AccountBase,
   CoinType,
+  createHardwareAccount,
   createHdAccount,
   createWatchAccount,
+  HardwareAccount,
   HdAccount,
   type IAccount,
+  type IHardwareAccount,
   type IHdAccount,
   type IWatchAccount,
   KADENA_ADDRESS_PREFIX,
+  SignerFn,
   WatchAccount,
 } from '@dn-labs/wallet-sdk';
 import { describe, expect, test } from 'vitest';
@@ -93,6 +97,27 @@ describe('Account Module', (): void => {
       expect(account.type).toBe('watch');
     });
 
+    test('creates an account with createHardwareAccount and external signer', async (): Promise<void> => {
+      const mockSignature: Uint8Array = new Uint8Array(64).fill(7);
+      const signerCallback: SignerFn = async (
+        _payload: Uint8Array | string,
+      ): Promise<Uint8Array> => mockSignature;
+
+      const account: IHardwareAccount = createHardwareAccount({
+        publicKey,
+        index: 0,
+        scheme: scheme as any,
+        signer: signerCallback,
+      });
+
+      expect(account).toBeInstanceOf(AccountBase);
+      expect(account).toBeInstanceOf(HardwareAccount);
+      expect(account.type).toBe('hardware');
+
+      const signature: Uint8Array = await account.sign('hardware payload');
+      expect(signature).toEqual(mockSignature);
+    });
+
     test('creates a hd account with createHdAccount', async (): Promise<void> => {
       const wallet: HDWallet = await HDWallet.fromMnemonic(VALID_MNEMONIC_12);
       const keyPair: IEd25519KeyPair = wallet.deriveKeyPair({
@@ -116,6 +141,14 @@ describe('Account Module', (): void => {
       expect(signature).toHaveLength(64);
       expect(account.verify('test', signature)).toBe(true);
     });
+
+    expect((): IHardwareAccount =>
+      createHardwareAccount({
+        publicKey: '' as HexString,
+        scheme: scheme as any,
+        signer: async (): Promise<Uint8Array> => new Uint8Array(),
+      }),
+    ).toThrow('publicKey is required.');
 
     test('validates missing required properties across factory functions', (): void => {
       expect((): IWatchAccount =>
