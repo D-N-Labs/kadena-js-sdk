@@ -341,8 +341,8 @@ importers:
         specifier: 2.4.0
         version: 2.4.0
       purify-ts:
-        specifier: 2.1.0
-        version: 2.1.0
+        specifier: 2.1.4
+        version: 2.1.4
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -1503,6 +1503,9 @@ packages:
   purify-ts@2.1.0:
     resolution: {integrity: sha512-+KNUHV9FxB9BbjadFdvxa+LNJIaqZmSF7CQH5Rv6+f0rBzsxm9FEqrvkALQbWYJobAja2ZCbBDUY7O4fH2znMA==}
 
+  purify-ts@2.1.4:
+    resolution: {integrity: sha512-PKSMYPJRoxxHdsI9I2/caXmMDoAFd15lHmOAJsq55cl9o2gHH6NWaPTuwRW6cNkTRhZRkmoTN7U6062mRMcIsA==}
+
   quansync@1.0.0:
     resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
 
@@ -2607,6 +2610,10 @@ snapshots:
   prettier@3.9.6: {}
 
   purify-ts@2.1.0:
+    dependencies:
+      '@types/json-schema': 7.0.15
+
+  purify-ts@2.1.4:
     dependencies:
       '@types/json-schema': 7.0.15
 
