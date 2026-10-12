@@ -33,7 +33,7 @@
   "dependencies": {
     "@dn-labs/kadena-utils": "workspace:*",
     "@dn-labs/wallet-sdk": "workspace:*",
-    "@ledgerhq/device-management-kit": "1.10.0",
+    "@ledgerhq/device-management-kit": "1.11.0",
     "@ledgerhq/device-transport-kit-web-hid": "1.2.4",
     "@noble/curves": "2.4.0",
     "purify-ts": "2.1.0",
