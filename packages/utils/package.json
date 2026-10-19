@@ -53,10 +53,10 @@
     "@dn-labs-dev/typescript-config": "workspace:*",
     "@dn-labs-dev/vitest-config": "workspace:*",
     "@dn-labs/kadena-types": "workspace:*",
-    "@vitest/coverage-v8": "5.0.3",
+    "@vitest/coverage-v8": "5.0.5",
     "oxlint": "1.87.0",
     "tsdown": "0.23.0",
-    "vitest": "5.0.3"
+    "vitest": "5.0.5"
   },
   "publishConfig": {
     "provenance": true
