@@ -12,7 +12,10 @@ test.describe('device screens', () => {
     expect(device.availableActions(home).length).toBeGreaterThan(0);
   });
 
-  test('opens app settings and returns home', async ({ device }) => {
+  test('opens app settings and returns home', async ({
+    device,
+    speculosApp,
+  }) => {
     const home = await device.capture('settings/01-home');
 
     if (device.isTouch) {
@@ -21,6 +24,12 @@ test.describe('device screens', () => {
       await device.capture('settings/02-settings');
 
       await device.tapZone('back');
+    } else if (speculosApp.legacy) {
+      await device.navigateUntilText(/expert mode/i);
+      await device.capture('settings/02-expert-mode');
+      await device.navigateUntilText(/blind sign/i);
+      await device.capture('settings/03-blind-sign');
+      await device.navigateUntilText(/ready/i, { button: 'left' });
     } else {
       const settings = await device.navigateUntilText(/settings/i);
       await device.capture('settings/02-settings-entry');
