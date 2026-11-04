@@ -28,6 +28,9 @@
     "format:write": "prettier --write .",
     "lint": "oxlint .",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report test-results/playwright-report",
+    "test:e2e:ui": "playwright test --ui",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -35,15 +38,17 @@
     "@dn-labs/wallet-sdk": "workspace:*",
     "@ledgerhq/device-management-kit": "1.11.0",
     "@ledgerhq/device-transport-kit-web-hid": "1.2.4",
-    "@noble/curves": "2.4.0",
-    "purify-ts": "2.1.0",
     "rxjs": "7.8.2"
   },
   "devDependencies": {
     "@dn-labs-dev/oxlint-config": "workspace:*",
+    "@dn-labs-dev/speculos": "workspace:*",
     "@dn-labs-dev/typescript-config": "workspace:*",
     "@dn-labs-dev/vitest-config": "workspace:*",
     "@dn-labs/kadena-types": "workspace:*",
+    "@ledgerhq/device-transport-kit-speculos": "1.2.1",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.1",
     "@vitest/coverage-v8": "5.0.5",
     "oxlint": "1.89.0",
     "tsdown": "0.23.4",

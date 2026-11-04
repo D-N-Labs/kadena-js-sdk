@@ -1,0 +1,134 @@
+services:
+  # =========================================================================
+  # Kadena App v2.0.0 (Latest)
+  # =========================================================================
+
+  apexp:
+    image: ghcr.io/d-n-labs/kadena-speculos:v2.0.0-apexp
+    platform: linux/amd64
+    container_name: speculos-apexp
+    ports:
+      - '${SPECULOS_API_PORT:-5000}:5000'
+      - '${SPECULOS_APDU_PORT:-9999}:9999'
+    command:
+      - --model
+      - apex_p
+      - --display
+      - headless
+      - --api-port
+      - '5000'
+      - --apdu-port
+      - '9999'
+      - /speculos/apps/app.elf
+
+  nanox:
+    image: ghcr.io/d-n-labs/kadena-speculos:v2.0.0-nanox
+    platform: linux/amd64
+    container_name: speculos-nanox
+    ports:
+      - '${SPECULOS_API_PORT:-5000}:5000'
+      - '${SPECULOS_APDU_PORT:-9999}:9999'
+    command:
+      - --model
+      - nanox
+      - --display
+      - headless
+      - --api-port
+      - '5000'
+      - --apdu-port
+      - '9999'
+      - /speculos/apps/app.elf
+
+  nanosp:
+    image: ghcr.io/d-n-labs/kadena-speculos:v2.0.0-nanosp
+    platform: linux/amd64
+    container_name: speculos-nanosp
+    ports:
+      - '${SPECULOS_API_PORT:-5000}:5000'
+      - '${SPECULOS_APDU_PORT:-9999}:9999'
+    command:
+      - --model
+      - nanosp
+      - --display
+      - headless
+      - --api-port
+      - '5000'
+      - --apdu-port
+      - '9999'
+      - /speculos/apps/app.elf
+
+  stax:
+    image: ghcr.io/d-n-labs/kadena-speculos:v2.0.0-stax
+    platform: linux/amd64
+    container_name: speculos-stax
+    ports:
+      - '${SPECULOS_API_PORT:-5000}:5000'
+      - '${SPECULOS_APDU_PORT:-9999}:9999'
+    command:
+      - --model
+      - stax
+      - --display
+      - headless
+      - --api-port
+      - '5000'
+      - --apdu-port
+      - '9999'
+      - /speculos/apps/app.elf
+
+  flex:
+    image: ghcr.io/d-n-labs/kadena-speculos:v2.0.0-flex
+    platform: linux/amd64
+    container_name: speculos-flex
+    ports:
+      - '${SPECULOS_API_PORT:-5000}:5000'
+      - '${SPECULOS_APDU_PORT:-9999}:9999'
+    command:
+      - --model
+      - flex
+      - --display
+      - headless
+      - --api-port
+      - '5000'
+      - --apdu-port
+      - '9999'
+      - /speculos/apps/app.elf
+
+  # =========================================================================
+  # Kadena App legacy-v1.3.4 (Zondax)
+  # =========================================================================
+
+  legacy-nanox:
+    image: ghcr.io/d-n-labs/kadena-speculos:legacy-v1.3.4-nanox
+    platform: linux/amd64
+    container_name: speculos-legacy-nanox
+    ports:
+      - '${SPECULOS_API_PORT:-5000}:5000'
+      - '${SPECULOS_APDU_PORT:-9999}:9999'
+    command:
+      - --model
+      - nanox
+      - --display
+      - headless
+      - --api-port
+      - '5000'
+      - --apdu-port
+      - '9999'
+      - /speculos/apps/app.elf
+
+  legacy-apexp:
+    image: ghcr.io/d-n-labs/kadena-speculos:legacy-v1.3.4-apexp
+    platform: linux/amd64
+    container_name: speculos-legacy-apexp
+    ports:
+      - '${SPECULOS_API_PORT:-5000}:5000'
+      - '${SPECULOS_APDU_PORT:-9999}:9999'
+    command:
+      - --model
+      - apex_p
+      - --display
+      - headless
+      - --api-port
+      - '5000'
+      - --apdu-port
+      - '9999'
+      - /speculos/apps/app.elf
