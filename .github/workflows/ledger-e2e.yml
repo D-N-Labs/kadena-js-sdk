@@ -39,7 +39,7 @@ jobs:
 
     env:
       SPECULOS_DEVICE: ${{ matrix.device }}
-      SPECULOS_VERSION: v2.0.0
+      SPECULOS_VERSION: v2.0.1
 
     steps:
       - name: Checkout repository
