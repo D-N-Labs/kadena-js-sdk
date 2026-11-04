@@ -356,9 +356,6 @@ importers:
       '@dn-labs/kadena-types':
         specifier: workspace:*
         version: link:../types
-      '@ledgerhq/device-transport-kit-speculos':
-        specifier: 1.2.1
-        version: 1.2.1(@ledgerhq/device-management-kit@1.11.0(rxjs@7.8.2))(rxjs@7.8.2)
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1

@@ -46,7 +46,6 @@
     "@dn-labs-dev/typescript-config": "workspace:*",
     "@dn-labs-dev/vitest-config": "workspace:*",
     "@dn-labs/kadena-types": "workspace:*",
-    "@ledgerhq/device-transport-kit-speculos": "1.2.1",
     "@playwright/test": "1.64.1",
     "@types/node": "24.19.1",
     "@vitest/coverage-v8": "5.0.5",

@@ -1,5 +1,5 @@
+import { speculosTransportFactory } from '@dn-labs-dev/speculos';
 import { test as speculosTest } from '@dn-labs-dev/speculos/playwright';
-import { speculosTransportFactory } from '@ledgerhq/device-transport-kit-speculos';
 import { LedgerWallet } from '../../LedgerWallet';
 
 export interface SpeculosAppInfo {

@@ -1,3 +1,4 @@
+export { speculosTransportFactory } from '@ledgerhq/device-transport-kit-speculos';
 export * from './container/speculos.utils';
 export * from './container/SpeculosContainer';
 export * from './container/speculosSettings.utils';
