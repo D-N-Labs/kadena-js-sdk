@@ -15,12 +15,9 @@ import {
 } from '@ledgerhq/device-management-kit';
 import { firstValueFrom } from 'rxjs';
 import {
-  buildTransferPayload,
   buildTxPayload,
   GetPublicKeyCommand,
   type GetPublicKeyResult,
-  type NormalizedTransferParams,
-  normalizeTransferParams,
   SignHashCommand,
   SignTransferTxCommand,
   SignTxCommand,
@@ -285,20 +282,13 @@ export class KadenaLedgerClient implements IHardwareTransport {
     params: TransferCrossChainTxParams,
     txType: TransactionType,
   ): Promise<BuildTransactionResult> {
-    const normalizedParams: NormalizedTransferParams = normalizeTransferParams(
+    const command: SignTransferTxCommand = new SignTransferTxCommand({
       params,
       txType,
-    );
-    const payload: Uint8Array = buildTransferPayload(normalizedParams, txType);
-    const command: SignTransferTxCommand = new SignTransferTxCommand({
-      params: normalizedParams,
-      txType,
-      p1: 0x00,
-      rawChunkPayload: payload,
     });
     return this.#executeChunkedCommand<BuildTransactionResult>({
       ins: INS_SIGN_TRANSFER_TX,
-      payload,
+      payload: command.payload,
       singleChunkCommand: command,
       parseCommand: command,
     });

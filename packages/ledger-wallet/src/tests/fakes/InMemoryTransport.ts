@@ -45,6 +45,7 @@ import {
   SW_WRONG_LENGTH,
   SW_WRONG_P1P2,
 } from '../../constants';
+import type { TransferTxFields } from '../../types';
 import { concatBuffers } from '../../utils';
 
 export const IN_MEMORY_TRANSPORT_IDENTIFIER: TransportIdentifier =
@@ -122,23 +123,6 @@ interface ActiveChunkStream {
 interface ParsedBip32Path {
   readonly path: string;
   readonly byteLength: number;
-}
-
-interface ParsedTransferPayload {
-  readonly path: string;
-  readonly txType: number;
-  readonly recipient: string;
-  readonly targetChain: string;
-  readonly network: string;
-  readonly amount: string;
-  readonly namespace: string;
-  readonly module: string;
-  readonly gasPrice: string;
-  readonly gasLimit: string;
-  readonly creationTime: string;
-  readonly chainId: string;
-  readonly nonce: string;
-  readonly ttl: string;
 }
 
 export function makeApduResponse(
@@ -292,7 +276,7 @@ function peekTransferTxType(data: Uint8Array, ins: number): number | undefined {
 function parseCompleteTransferPayload(
   payload: Uint8Array,
   ins: number,
-): ParsedTransferPayload | undefined {
+): TransferTxFields | undefined {
   const pathInfo: ParsedBip32Path | undefined = parseBip32PathBuffer(
     payload,
     0,
@@ -341,7 +325,7 @@ function parseCompleteTransferPayload(
     return undefined;
   }
 
-  const parsed: ParsedTransferPayload = {
+  const parsed: TransferTxFields = {
     path: pathInfo.path,
     txType,
     recipient: fields[0]!,
@@ -369,7 +353,7 @@ function parseCompleteTransferPayload(
 }
 
 function buildDeviceTransferPactCmd(
-  parsed: ParsedTransferPayload,
+  parsed: TransferTxFields,
   pubkey: HexString,
 ): string {
   const {
@@ -882,8 +866,10 @@ export class InMemoryApduTransport
     const fullPayload: Uint8Array = concatBuffers(this.#activeStream.chunks);
     this.#activeStream = undefined;
 
-    const parsed: ParsedTransferPayload | undefined =
-      parseCompleteTransferPayload(fullPayload, ins);
+    const parsed: TransferTxFields | undefined = parseCompleteTransferPayload(
+      fullPayload,
+      ins,
+    );
     if (!parsed) {
       return makeApduResponse(new Uint8Array(0), SW_DATA_INVALID);
     }

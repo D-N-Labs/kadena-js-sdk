@@ -15,6 +15,7 @@ import {
   buildTransferPayload,
   buildTxPayload,
   constructPactCommand,
+  toTransferTxFields,
 } from '../commands';
 import {
   CLA_KADENA,
@@ -37,7 +38,11 @@ import {
   SW_WRONG_P1P2,
 } from '../constants';
 import { serializeBip32Path } from '../path';
-import { type BuildTransactionResult, type TransferTxParams } from '../types';
+import {
+  type BuildTransactionResult,
+  type TransferTxFields,
+  type TransferTxParams,
+} from '../types';
 import { streamChunkedApdu } from '../utils';
 import {
   createInMemoryTransport,
@@ -169,7 +174,8 @@ describe('InMemoryApduTransport', (): void => {
 
     for (const { ins, txType } of instructions) {
       transport.clearSentApdus();
-      const payload: Uint8Array = buildTransferPayload(params, txType);
+      const fields: TransferTxFields = toTransferTxFields(params, txType);
+      const payload: Uint8Array = buildTransferPayload(fields);
       expect(payload.length).toBeGreaterThan(230);
 
       const res: ApduResponse = await streamChunkedApdu(
@@ -194,8 +200,7 @@ describe('InMemoryApduTransport', (): void => {
       expect(pubKeyHex).toBe(transport.getPublicKey(0));
 
       const built: BuildTransactionResult = constructPactCommand(
-        params,
-        txType,
+        fields,
         pubKeyHex,
         sigHex,
       );

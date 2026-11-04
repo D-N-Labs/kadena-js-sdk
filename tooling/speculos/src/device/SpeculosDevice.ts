@@ -17,16 +17,13 @@ import {
 
 export type HardwareButton = 'left' | 'right' | 'both';
 
-/** One consistent capture of the device: the text events and the framebuffer they belong to. */
 export interface ScreenSnapshot {
   readonly events: readonly SpeculosScreenEvent[];
   readonly png: Buffer;
-  /** Text-only signature (`a|b|c`), stable across visual-only changes such as switch toggles. */
   readonly text: string;
   readonly capturedAt: number;
 }
 
-/** Something the device can do on the current screen, as shown in the annotated screenshot. */
 export type ScreenAction =
   | {
       readonly kind: 'tap';
@@ -36,7 +33,6 @@ export type ScreenAction =
     }
   | { readonly kind: 'button'; readonly button: HardwareButton };
 
-/** Receives every interaction and capture so it can be recorded into a test report. */
 export interface ScreenObserver {
   onAction?(description: string): void;
   onCapture?(snapshot: ScreenSnapshot, label: string): Promise<void>;
