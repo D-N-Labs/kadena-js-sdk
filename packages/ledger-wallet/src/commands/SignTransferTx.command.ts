@@ -15,11 +15,27 @@ import {
   type BuildTransactionResult,
   type SignTransferTxCommandArgs,
   TransactionType,
+  type TransferTextField,
   type TransferTxFields,
   type TransferTxParams,
 } from '../types';
 import { concatBuffers, textPayload } from '../utils';
 import { BaseKadenaCommand } from './BaseKadena.command';
+
+export const TRANSFER_TEXT_FIELD_ORDER: readonly TransferTextField[] = [
+  'recipient',
+  'targetChain',
+  'network',
+  'amount',
+  'namespace',
+  'module',
+  'gasPrice',
+  'gasLimit',
+  'creationTime',
+  'chainId',
+  'nonce',
+  'ttl',
+];
 
 function formatDecimalAmount(amount: string | number): string {
   if (typeof amount === 'number') {
@@ -58,26 +74,6 @@ export function toTransferTxFields(
     ttl: (params.ttl ?? '600').toString(),
   };
 }
-
-export type TransferTextField = Exclude<
-  keyof TransferTxFields,
-  'path' | 'txType'
->;
-
-export const TRANSFER_TEXT_FIELD_ORDER: readonly TransferTextField[] = [
-  'recipient',
-  'targetChain',
-  'network',
-  'amount',
-  'namespace',
-  'module',
-  'gasPrice',
-  'gasLimit',
-  'creationTime',
-  'chainId',
-  'nonce',
-  'ttl',
-];
 
 export function buildTransferPayload(fields: TransferTxFields): Uint8Array {
   return concatBuffers([

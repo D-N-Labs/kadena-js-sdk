@@ -18,6 +18,11 @@ export type Signature = {
   readonly sig: string;
 };
 
+export type TransferTextField = Exclude<
+  keyof TransferTxFields,
+  'path' | 'txType'
+>;
+
 export interface TransferTxParams {
   readonly index?: number;
   readonly path?: string;

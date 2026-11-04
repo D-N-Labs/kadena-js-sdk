@@ -29,7 +29,6 @@ import { type Observable, of } from 'rxjs';
 import {
   buildTransferPactCmd,
   TRANSFER_TEXT_FIELD_ORDER,
-  type TransferTextField,
 } from '../../commands/SignTransferTx.command';
 import {
   CLA_KADENA,
@@ -51,7 +50,11 @@ import {
   SW_WRONG_P1P2,
 } from '../../constants';
 import { buildKadenaPath } from '../../path';
-import { TransactionType, type TransferTxFields } from '../../types';
+import {
+  TransactionType,
+  type TransferTextField,
+  type TransferTxFields,
+} from '../../types';
 import { concatBuffers } from '../../utils';
 
 export const IN_MEMORY_TRANSPORT_IDENTIFIER: TransportIdentifier =
