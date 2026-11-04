@@ -27,6 +27,11 @@ import {
 } from '@ledgerhq/device-management-kit';
 import { type Observable, of } from 'rxjs';
 import {
+  buildTransferPactCmd,
+  TRANSFER_TEXT_FIELD_ORDER,
+  type TransferTextField,
+} from '../../commands/SignTransferTx.command';
+import {
   CLA_KADENA,
   INS_GET_PUBLIC_KEY,
   INS_GET_VERSION,
@@ -45,7 +50,8 @@ import {
   SW_WRONG_LENGTH,
   SW_WRONG_P1P2,
 } from '../../constants';
-import type { TransferTxFields } from '../../types';
+import { buildKadenaPath } from '../../path';
+import { TransactionType, type TransferTxFields } from '../../types';
 import { concatBuffers } from '../../utils';
 
 export const IN_MEMORY_TRANSPORT_IDENTIFIER: TransportIdentifier =
@@ -115,7 +121,7 @@ export type InMemoryTransportAdapter = TransportFactory &
 
 interface ActiveChunkStream {
   readonly ins: number;
-  readonly txType?: number;
+  readonly txType?: TransactionType;
   readonly chunks: Uint8Array[];
   chunkIndex: number;
 }
@@ -176,7 +182,7 @@ function parseBip32PathBuffer(
 
 function normalizeCanonicalPath(pathOrIndex: string | number = 0): string {
   if (typeof pathOrIndex === 'number') {
-    return `m/44'/626'/${pathOrIndex}'`;
+    return buildKadenaPath(pathOrIndex);
   }
 
   const trimmed: string = pathOrIndex.trim();
@@ -221,15 +227,16 @@ function isCompleteTxPayload(data: Uint8Array): boolean {
   return 4 + txLength + pathInfo.byteLength === data.length;
 }
 
-function readTwelveTextFields(
+function readTextFields(
   payload: Uint8Array,
   startOffset: number,
+  count: number,
 ): string[] | undefined {
   let offset: number = startOffset;
   const fields: string[] = [];
   const decoder: TextDecoder = new TextDecoder();
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < count; i++) {
     if (offset >= payload.length) {
       return undefined;
     }
@@ -249,12 +256,31 @@ function readTwelveTextFields(
   return fields;
 }
 
-function peekTransferTxType(data: Uint8Array, ins: number): number | undefined {
+function isTransactionType(value: number): boolean {
+  return (
+    value === TransactionType.TRANSFER ||
+    value === TransactionType.TRANSFER_CREATE ||
+    value === TransactionType.TRANSFER_CROSSCHAIN
+  );
+}
+
+function txTypeForInstruction(ins: number): TransactionType | undefined {
   if (ins === INS_SIGN_TRANSFER_CREATE_TX) {
-    return 1;
+    return TransactionType.TRANSFER_CREATE;
   }
   if (ins === INS_SIGN_TRANSFER_CROSSCHAIN_TX) {
-    return 2;
+    return TransactionType.TRANSFER_CROSSCHAIN;
+  }
+  return undefined;
+}
+
+function peekTransferTxType(
+  data: Uint8Array,
+  ins: number,
+): TransactionType | undefined {
+  const implied: TransactionType | undefined = txTypeForInstruction(ins);
+  if (implied !== undefined) {
+    return implied;
   }
   if (ins !== INS_SIGN_TRANSFER_TX) {
     return undefined;
@@ -266,11 +292,7 @@ function peekTransferTxType(data: Uint8Array, ins: number): number | undefined {
   }
 
   const txTypeByte: number = data[pathInfo.byteLength]!;
-  if (txTypeByte === 0 || txTypeByte === 1 || txTypeByte === 2) {
-    return txTypeByte;
-  }
-
-  return undefined;
+  return isTransactionType(txTypeByte) ? txTypeByte : undefined;
 }
 
 function parseCompleteTransferPayload(
@@ -285,39 +307,22 @@ function parseCompleteTransferPayload(
     return undefined;
   }
 
-  let txType: number | undefined;
+  const fieldCount: number = TRANSFER_TEXT_FIELD_ORDER.length;
+  let txType: TransactionType | undefined;
   let fields: string[] | undefined;
 
   const candidateTxType: number = payload[pathInfo.byteLength]!;
-  if (candidateTxType === 0 || candidateTxType === 1 || candidateTxType === 2) {
-    const withTxTypeFields: string[] | undefined = readTwelveTextFields(
-      payload,
-      pathInfo.byteLength + 1,
-    );
-    if (withTxTypeFields) {
-      fields = withTxTypeFields;
-      txType =
-        ins === INS_SIGN_TRANSFER_CREATE_TX
-          ? 1
-          : ins === INS_SIGN_TRANSFER_CROSSCHAIN_TX
-            ? 2
-            : candidateTxType;
+  if (isTransactionType(candidateTxType)) {
+    fields = readTextFields(payload, pathInfo.byteLength + 1, fieldCount);
+    if (fields) {
+      txType = txTypeForInstruction(ins) ?? candidateTxType;
     }
   }
 
   if (!fields) {
-    const withoutTxTypeFields: string[] | undefined = readTwelveTextFields(
-      payload,
-      pathInfo.byteLength,
-    );
-    if (withoutTxTypeFields) {
-      fields = withoutTxTypeFields;
-      txType =
-        ins === INS_SIGN_TRANSFER_CREATE_TX
-          ? 1
-          : ins === INS_SIGN_TRANSFER_CROSSCHAIN_TX
-            ? 2
-            : 0;
+    fields = readTextFields(payload, pathInfo.byteLength, fieldCount);
+    if (fields) {
+      txType = txTypeForInstruction(ins) ?? TransactionType.TRANSFER;
     }
   }
 
@@ -325,79 +330,29 @@ function parseCompleteTransferPayload(
     return undefined;
   }
 
+  const textFields = Object.fromEntries(
+    TRANSFER_TEXT_FIELD_ORDER.map(
+      (key: TransferTextField, i: number): [TransferTextField, string] => [
+        key,
+        fields[i]!,
+      ],
+    ),
+  ) as Record<TransferTextField, string>;
+
   const parsed: TransferTxFields = {
     path: pathInfo.path,
     txType,
-    recipient: fields[0]!,
-    targetChain: fields[1]!,
-    network: fields[2]!,
-    amount: fields[3]!,
-    namespace: fields[4]!,
-    module: fields[5]!,
-    gasPrice: fields[6]!,
-    gasLimit: fields[7]!,
-    creationTime: fields[8]!,
-    chainId: fields[9]!,
-    nonce: fields[10]!,
-    ttl: fields[11]!,
+    ...textFields,
   };
 
   if (
-    parsed.txType === 2 &&
+    parsed.txType === TransactionType.TRANSFER_CROSSCHAIN &&
     (parsed.targetChain === '' || parsed.targetChain === parsed.chainId)
   ) {
     return undefined;
   }
 
   return parsed;
-}
-
-function buildDeviceTransferPactCmd(
-  parsed: TransferTxFields,
-  pubkey: HexString,
-): string {
-  const {
-    txType,
-    recipient,
-    targetChain,
-    network,
-    amount,
-    namespace: namespace_,
-    module: module_,
-    gasPrice,
-    gasLimit,
-    creationTime,
-    chainId,
-    nonce,
-    ttl,
-  } = parsed;
-
-  let cmd: string = `{"networkId":"${network}"`;
-  if (txType === 0) {
-    cmd += ',"payload":{"exec":{"data":{},"code":"';
-    cmd +=
-      namespace_ === ''
-        ? '(coin.transfer'
-        : `(${namespace_}.${module_}.transfer`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" ${amount})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amount}],"name":"${namespace_ === '' ? 'coin' : `${namespace_}.${module_}`}.TRANSFER"},{"args":[],"name":"coin.GAS"}]}]`;
-  } else if (txType === 1) {
-    cmd += `,"payload":{"exec":{"data":{"ks":{"pred":"keys-all","keys":["${recipient}"]}},"code":"`;
-    cmd +=
-      namespace_ === ''
-        ? '(coin.transfer-create'
-        : `(${namespace_}.${module_}.transfer-create`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" (read-keyset \\"ks\\") ${amount})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amount}],"name":"${namespace_ === '' ? 'coin' : `${namespace_}.${module_}`}.TRANSFER"},{"args":[],"name":"coin.GAS"}]}]`;
-  } else {
-    cmd += `,"payload":{"exec":{"data":{"ks":{"pred":"keys-all","keys":["${recipient}"]}},"code":"`;
-    cmd +=
-      namespace_ === ''
-        ? '(coin.transfer-crosschain'
-        : `(${namespace_}.${module_}.transfer-crosschain`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" (read-keyset \\"ks\\") \\"${targetChain}\\" ${amount})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amount},"${targetChain}"],"name":"${namespace_ === '' ? 'coin' : `${namespace_}.${module_}`}.TRANSFER_XCHAIN"},{"args":[],"name":"coin.GAS"}]}]`;
-  }
-
-  cmd += `,"meta":{"creationTime":${creationTime},"ttl":${ttl},"gasLimit":${gasLimit},"chainId":"${chainId}","gasPrice":${gasPrice},"sender":"k:${pubkey}"},"nonce":"${nonce}"}`;
-  return cmd;
 }
 
 function isTransferInstruction(ins: number): boolean {
@@ -605,7 +560,7 @@ export class InMemoryApduTransport
       ? this.#activeStream!.chunkIndex
       : 0;
 
-    const txType: number | undefined = isContinuingStream
+    const txType: TransactionType | undefined = isContinuingStream
       ? this.#activeStream!.txType
       : peekTransferTxType(data, ins);
 
@@ -831,7 +786,7 @@ export class InMemoryApduTransport
 
   #handleSignTransfer(
     ins: number,
-    txType: number | undefined,
+    txType: TransactionType | undefined,
     p1: number,
     p2: number,
     data: Uint8Array,
@@ -875,7 +830,7 @@ export class InMemoryApduTransport
     }
 
     const keyPair: IEd25519KeyPair = this.getKeyPair(parsed.path);
-    const cmd: string = buildDeviceTransferPactCmd(parsed, keyPair.publicKey);
+    const cmd: string = buildTransferPactCmd(parsed, keyPair.publicKey);
     const signed = sign(cmd, keyPair);
     if (!signed.sig) {
       return makeApduResponse(new Uint8Array(0), SW_DATA_INVALID);
@@ -924,7 +879,7 @@ export class InMemoryApduTransport
   #matchErrorRule(
     ins: number,
     isBolosVersion: boolean,
-    txType: number | undefined,
+    txType: TransactionType | undefined,
     chunkIndex: number,
   ): number | undefined {
     const candidateInstructions: number[] = [ins];
@@ -932,9 +887,9 @@ export class InMemoryApduTransport
       candidateInstructions.push(INS_GET_VERSION);
     }
     if (ins === INS_SIGN_TRANSFER_TX) {
-      if (txType === 1) {
+      if (txType === TransactionType.TRANSFER_CREATE) {
         candidateInstructions.push(INS_SIGN_TRANSFER_CREATE_TX);
-      } else if (txType === 2) {
+      } else if (txType === TransactionType.TRANSFER_CROSSCHAIN) {
         candidateInstructions.push(INS_SIGN_TRANSFER_CROSSCHAIN_TX);
       }
     }

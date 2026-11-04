@@ -59,36 +59,46 @@ export function toTransferTxFields(
   };
 }
 
+export type TransferTextField = Exclude<
+  keyof TransferTxFields,
+  'path' | 'txType'
+>;
+
+export const TRANSFER_TEXT_FIELD_ORDER: readonly TransferTextField[] = [
+  'recipient',
+  'targetChain',
+  'network',
+  'amount',
+  'namespace',
+  'module',
+  'gasPrice',
+  'gasLimit',
+  'creationTime',
+  'chainId',
+  'nonce',
+  'ttl',
+];
+
 export function buildTransferPayload(fields: TransferTxFields): Uint8Array {
   return concatBuffers([
     serializeBip32Path(fields.path),
     new Uint8Array([fields.txType]),
-    textPayload(fields.recipient),
-    textPayload(fields.targetChain),
-    textPayload(fields.network),
-    textPayload(fields.amount),
-    textPayload(fields.namespace),
-    textPayload(fields.module),
-    textPayload(fields.gasPrice),
-    textPayload(fields.gasLimit),
-    textPayload(fields.creationTime),
-    textPayload(fields.chainId),
-    textPayload(fields.nonce),
-    textPayload(fields.ttl),
+    ...TRANSFER_TEXT_FIELD_ORDER.map((key: TransferTextField): Uint8Array =>
+      textPayload(fields[key]),
+    ),
   ]);
 }
 
-export function constructPactCommand(
+export function buildTransferPactCmd(
   fields: TransferTxFields,
   pubkey: HexString,
-  signature: HexString,
-): BuildTransactionResult {
+): string {
   const {
     txType,
     recipient,
     namespace,
     module,
-    amount: amountStr,
+    amount,
     gasPrice,
     gasLimit,
     creationTime,
@@ -96,40 +106,56 @@ export function constructPactCommand(
     nonce,
     network,
     chainId,
-    targetChain: recipientChainId,
+    targetChain,
   } = fields;
 
-  let cmd: string = `{"networkId":"${network}"`;
-  if (txType === TransactionType.TRANSFER) {
-    cmd += ',"payload":{"exec":{"data":{},"code":"';
-    cmd +=
-      namespace === '' ? '(coin.transfer' : `(${namespace}.${module}.transfer`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" ${amountStr})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amountStr}],"name":"${namespace === '' ? 'coin' : `${namespace}.${module}`}.TRANSFER"},{"args":[],"name":"coin.GAS"}]}]`;
-  } else if (txType === TransactionType.TRANSFER_CREATE) {
-    cmd += `,"payload":{"exec":{"data":{"ks":{"pred":"keys-all","keys":["${recipient}"]}},"code":"`;
-    cmd +=
-      namespace === ''
-        ? '(coin.transfer-create'
-        : `(${namespace}.${module}.transfer-create`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" (read-keyset \\"ks\\") ${amountStr})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amountStr}],"name":"${namespace === '' ? 'coin' : `${namespace}.${module}`}.TRANSFER"},{"args":[],"name":"coin.GAS"}]}]`;
-  } else {
-    cmd += `,"payload":{"exec":{"data":{"ks":{"pred":"keys-all","keys":["${recipient}"]}},"code":"`;
-    cmd +=
-      namespace === ''
-        ? '(coin.transfer-crosschain'
-        : `(${namespace}.${module}.transfer-crosschain`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" (read-keyset \\"ks\\") \\"${recipientChainId}\\" ${amountStr})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amountStr},"${recipientChainId}"],"name":"${namespace === '' ? 'coin' : `${namespace}.${module}`}.TRANSFER_XCHAIN"},{"args":[],"name":"coin.GAS"}]}]`;
+  const fungible: string = namespace === '' ? 'coin' : `${namespace}.${module}`;
+  const sender: string = `k:${pubkey}`;
+  const receiver: string = `k:${recipient}`;
+  const keysetData: string = `{"ks":{"pred":"keys-all","keys":["${recipient}"]}}`;
+
+  let data: string;
+  let code: string;
+  let capability: string;
+  switch (txType) {
+    case TransactionType.TRANSFER:
+      data = '{}';
+      code = `(${fungible}.transfer \\"${sender}\\" \\"${receiver}\\" ${amount})`;
+      capability = `{"args":["${sender}","${receiver}",${amount}],"name":"${fungible}.TRANSFER"}`;
+      break;
+    case TransactionType.TRANSFER_CREATE:
+      data = keysetData;
+      code = `(${fungible}.transfer-create \\"${sender}\\" \\"${receiver}\\" (read-keyset \\"ks\\") ${amount})`;
+      capability = `{"args":["${sender}","${receiver}",${amount}],"name":"${fungible}.TRANSFER"}`;
+      break;
+    default:
+      data = keysetData;
+      code = `(${fungible}.transfer-crosschain \\"${sender}\\" \\"${receiver}\\" (read-keyset \\"ks\\") \\"${targetChain}\\" ${amount})`;
+      capability = `{"args":["${sender}","${receiver}",${amount},"${targetChain}"],"name":"${fungible}.TRANSFER_XCHAIN"}`;
+      break;
   }
-  cmd += `,"meta":{"creationTime":${creationTime},"ttl":${ttl},"gasLimit":${gasLimit},"chainId":"${chainId}","gasPrice":${gasPrice},"sender":"k:${pubkey}"},"nonce":"${nonce}"}`;
 
-  const cmdHash: string = hash(cmd);
+  return (
+    `{"networkId":"${network}"` +
+    `,"payload":{"exec":{"data":${data},"code":"${code}"}}` +
+    `,"signers":[{"pubKey":"${pubkey}","clist":[${capability},{"args":[],"name":"coin.GAS"}]}]` +
+    `,"meta":{"creationTime":${creationTime},"ttl":${ttl},"gasLimit":${gasLimit},"chainId":"${chainId}","gasPrice":${gasPrice},"sender":"${sender}"}` +
+    `,"nonce":"${nonce}"}`
+  );
+}
 
+export function constructPactCommand(
+  fields: TransferTxFields,
+  pubkey: HexString,
+  signature: HexString,
+): BuildTransactionResult {
+  const cmd: string = buildTransferPactCmd(fields, pubkey);
   return {
     pubkey,
     signature,
     pactPayload: {
       cmd,
-      hash: cmdHash,
+      hash: hash(cmd),
       sigs: [{ sig: signature }],
     },
   };
