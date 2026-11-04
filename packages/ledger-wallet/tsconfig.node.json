@@ -1,7 +1,9 @@
 {
   "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.node.json",
+  "include": ["src/tests/**/*", "**/*.test.ts", "**/*.spec.ts"],
   "compilerOptions": {
-    "types": ["node", "w3c-web-hid"],
+    "rootDir": "./src",
+    "types": ["node", "vitest/globals"],
     "declaration": true,
     "declarationDir": "dist"
   }
