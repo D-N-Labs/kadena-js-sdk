@@ -13,17 +13,6 @@ import type {
   SpeculosPlayWrightWorkerOptions,
 } from './src/tests/e2e/fixtures';
 
-/**
- * Speculos device tests driven through screenshots + screen events.
- *
- *   pnpm test:e2e --project apexp            # one device
- *   SPECULOS_DEVICE=nanosp,apexp pnpm test:e2e
- *   SPECULOS_VERSION=legacy-v1.3.4 pnpm test:e2e --project nanox
- *   SPECULOS_URL=http://127.0.0.1:5000 pnpm test:e2e --project apexp   # reuse a running container
- *   SPECULOS_GOLDEN=1 pnpm test:e2e --update-snapshots                 # (re)write golden screens
- *
- * Each project runs in its own worker with its own Speculos container.
- */
 registerSpeculosWorkerHooks();
 
 const REPORT_DIR = './test-results/playwright-report';

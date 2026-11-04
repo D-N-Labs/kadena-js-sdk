@@ -1,8 +1,3 @@
-/**
- * The @ledgerhq ESM builds use extensionless relative imports (`./src/index`), which only work
- * through a bundler. Vitest hides this via Vite; Playwright runs plain Node ESM, so retry such
- * specifiers with `.js` / `/index.js` for files inside node_modules.
- */
 import { registerHooks } from 'node:module';
 
 const RETRY_CODES = new Set([

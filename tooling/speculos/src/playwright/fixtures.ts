@@ -19,28 +19,18 @@ import { ScreenRecorder } from './ScreenRecorder';
 export interface SpeculosConnection {
   readonly url: string;
   readonly model: DeviceModelId;
-  /** `undefined` when attached to an externally started Speculos (`SPECULOS_URL`). */
   readonly container: StartedSpeculosContainer | undefined;
-  /**
-   * Whether blind signing is known to be enabled. Always true for containers started here; an
-   * attached Speculos must have it enabled by hand and be marked with `SPECULOS_BLIND_SIGNING=1`.
-   */
   readonly blindSigning: boolean;
 }
 
 export interface SpeculosWorkerOptions {
-  /** Device model / image suffix: nanosp, nanox, stax, flex, apexp. Usually set per project. */
   readonly speculosModel: string;
-  /** Image tag prefix, e.g. `v2.0.0` or `legacy-v1.3.4`. */
   readonly speculosVersion: string;
-  /** Attach to an already running Speculos instead of starting a container. */
   readonly speculosUrl: string | undefined;
 }
 
 export interface SpeculosTestOptions {
-  /** Compare captured screens against golden PNGs (`SPECULOS_GOLDEN=1`). */
   readonly goldenScreens: boolean;
-  /** Attach hitbox-annotated screenshots (`SPECULOS_ANNOTATE=0` to disable). */
   readonly annotateScreens: boolean;
 }
 
@@ -122,9 +112,6 @@ export const test = base.extend<SpeculosTestFixtures, SpeculosWorkerFixtures>({
         });
         return;
       }
-      // Local override: run a locally built ELF on another Speculos image, e.g. the native arm64
-      // upstream one: SPECULOS_IMAGE=ghcr.io/ledgerhq/speculos:latest SPECULOS_PLATFORM=linux/arm64
-      // SPECULOS_APP_ELF=/path/kadena-{model}.elf ({model} = project name).
       const elfTemplate: string | undefined = process.env.SPECULOS_APP_ELF;
       const container: StartedSpeculosContainer = await new SpeculosContainer({
         modelId: model,
@@ -184,7 +171,6 @@ export const test = base.extend<SpeculosTestFixtures, SpeculosWorkerFixtures>({
       await use(device);
     } finally {
       if (testInfo.status !== testInfo.expectedStatus) {
-        // Golden comparison is never applied to the failure screen.
         device.setObserver(
           new ScreenRecorder(testInfo, annotationPage, device, {
             golden: false,
@@ -199,7 +185,6 @@ export const test = base.extend<SpeculosTestFixtures, SpeculosWorkerFixtures>({
     }
   },
 
-  // Depends on `device` so the screen is recovered before the transport is opened.
   transportFactory: async (
     { speculos, device: _device },
     use,

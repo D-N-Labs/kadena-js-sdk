@@ -93,7 +93,6 @@ export class ScreenRecorder implements ScreenObserver {
     const entry: string = `${new Date().toISOString()}  ${line}`;
     this.log.push(entry);
     if (process.env.SPECULOS_DEBUG === '1') {
-      // eslint-disable-next-line no-console
       console.log(`[speculos ${this.device.model}] ${entry}`);
     }
   }

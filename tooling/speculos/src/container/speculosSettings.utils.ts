@@ -16,9 +16,6 @@ import {
 } from '../device/speculosScreen.utils';
 import { isTouchDeviceModel } from './speculos.utils';
 
-/**
- * Kadena Ledger app settings that can be switched on through the device UI.
- */
 export type SpeculosAppSetting = 'expert-mode' | 'blind-signing';
 
 const SETTING_TITLE_PATTERNS: Readonly<Record<SpeculosAppSetting, RegExp>> = {
@@ -96,11 +93,6 @@ async function waitForScreenshotChange(
   return false;
 }
 
-/**
- * Taps the switch of a touch settings row and verifies (via a framebuffer diff, when the
- * Speculos `/screenshot` endpoint is available) that the tap actually toggled something.
- * Switch state is not exposed through text events, so a missed tap would otherwise be silent.
- */
 async function tapTouchSettingSwitch(
   baseUrl: string,
   model: DeviceModelId,
@@ -137,10 +129,6 @@ async function tapTouchSettingSwitch(
   );
 }
 
-/**
- * Taps the right footer arrow of a touch settings screen and returns the new page events
- * when it is another settings page, or the original events when there is no next page.
- */
 async function probeNextTouchSettingsPage(
   baseUrl: string,
   model: DeviceModelId,
@@ -164,7 +152,6 @@ async function probeNextTouchSettingsPage(
     if (next.some(isTarget) || next.some(isSettingsPageTitle)) {
       return next;
     }
-    // eslint-disable-next-line no-console
     console.warn(
       `[speculos-settings] unexpected screen after settings page probe on ${model}: ${formatScreenEvents(next)}`,
     );

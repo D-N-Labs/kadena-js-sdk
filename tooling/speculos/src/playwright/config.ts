@@ -1,6 +1,5 @@
 import process from 'node:process';
 
-/** Speculos models that have a Playwright project: one per device, named after the image suffix. */
 export const SPECULOS_PROJECTS = [
   'nanosp',
   'nanox',
@@ -11,10 +10,6 @@ export const SPECULOS_PROJECTS = [
 
 export type SpeculosProjectName = (typeof SPECULOS_PROJECTS)[number];
 
-/**
- * One Playwright project per device, filtered by `SPECULOS_DEVICE` (comma list) when it is set.
- * Each project runs in its own worker with its own Speculos container.
- */
 export function speculosProjects(): Array<{
   name: SpeculosProjectName;
   use: { speculosModel: SpeculosProjectName };
@@ -32,11 +27,6 @@ export function speculosProjects(): Array<{
   }));
 }
 
-/**
- * Makes Playwright workers (forked processes) load the Node resolve hooks for the @ledgerhq ESM
- * builds, plus any extra Node flags. Call it at the top of `playwright.config.ts` after
- * `import '@dn-labs-dev/speculos/register'`.
- */
 export function registerSpeculosWorkerHooks(
   extraNodeOptions: readonly string[] = [],
 ): void {

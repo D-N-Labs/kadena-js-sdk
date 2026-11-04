@@ -67,9 +67,6 @@ export function getTouchRightControlX(
   return Math.round(width * 0.875);
 }
 
-/**
- * Vertical center of the bottom navigation/footer bar on NBGL touch devices.
- */
 export function getTouchFooterY(model: DeviceModelId): number {
   switch (model) {
     case DeviceModelId.APEX:
@@ -82,9 +79,6 @@ export function getTouchFooterY(model: DeviceModelId): number {
   }
 }
 
-/**
- * Formats screen events as a single human-readable line for diagnostics.
- */
 export function formatScreenEvents(
   events: readonly SpeculosScreenEvent[],
 ): string {
@@ -95,9 +89,6 @@ export function formatScreenEvents(
   );
 }
 
-/**
- * Fetches the current Speculos framebuffer as PNG bytes, or `undefined` when unavailable.
- */
 export async function fetchSpeculosScreenshot(
   baseUrl: string,
 ): Promise<Uint8Array | undefined> {
@@ -270,11 +261,6 @@ function isTouchIdleOrStatusScreen(
   );
 }
 
-/**
- * Detects the NBGL "blind signing is disabled" choice screen (e.g. "This transaction cannot be
- * clear-signed" / "Enable blind signing in the settings" with "Go to settings" and
- * "Reject transaction"). It can never be approved, so the driver rejects it to fail fast.
- */
 export function isBlindSigningDisabledScreen(
   events: readonly SpeculosScreenEvent[],
 ): boolean {
@@ -310,7 +296,6 @@ function reportUnhandledTouchScreen(
         `"${event.text}"@(${event.x ?? '?'},${event.y ?? '?'},${event.w ?? '?'}x${event.h ?? '?'})`,
     )
     .join(', ');
-  // eslint-disable-next-line no-console
   console.warn(
     `[speculos-driver] no ${policy} action for ${model} screen: ${detail || '<empty>'}`,
   );
@@ -355,10 +340,6 @@ function isButtonIdleOrStatusScreen(
   );
 }
 
-/**
- * Executes a single screen-driver interaction step based on the current Speculos screen events.
- * Returns the settle delay in milliseconds to wait after an interaction, or 0 if no interaction was needed.
- */
 export async function driveSpeculosScreenStep(
   baseUrl: string,
   model: DeviceModelId,
@@ -376,9 +357,7 @@ export async function driveSpeculosScreenStep(
     );
 
     if (isBlindSigningDisabledScreen(events)) {
-      // Can never be approved: reject so the pending APDU returns instead of hanging the device.
       if (policy === 'approve') {
-        // eslint-disable-next-line no-console
         console.warn(
           `[speculos-driver] blind signing is disabled on ${model}; rejecting screen: ${formatScreenEvents(events)}`,
         );

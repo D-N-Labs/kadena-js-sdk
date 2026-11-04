@@ -81,10 +81,6 @@ export class SpeculosScreenError extends Error {
   }
 }
 
-/**
- * Lazily resolved reference to a text event on screen, modelled after Playwright locators:
- * every action re-reads the screen and auto-waits for the text to appear.
- */
 export class ScreenLocator {
   constructor(
     private readonly device: SpeculosDevice,
@@ -107,7 +103,6 @@ export class ScreenLocator {
     return (await this.all()).length > this.nth;
   }
 
-  /** Waits until the text is on screen and returns its event (text + hitbox). */
   public async waitFor(
     options: WaitOptions = {},
   ): Promise<SpeculosScreenEvent> {
@@ -152,13 +147,11 @@ export class ScreenLocator {
     };
   }
 
-  /** Taps the center of the text hitbox (touch devices only). */
   public async tap(options: WaitOptions = {}): Promise<void> {
     const rect: ScreenRect = await this.boundingBox(options);
     await this.device.tapRect(rect, this.describe());
   }
 
-  /** Long-presses the center of the text hitbox, e.g. "Hold to sign". */
   public async hold(
     seconds: number = 3.5,
     options: WaitOptions = {},
@@ -178,16 +171,9 @@ export interface SpeculosDeviceOptions {
 }
 
 export interface ReviewOptions {
-  /** Name used for recorded steps (attachments / golden snapshots). */
   readonly name?: string;
-  /** Max time the whole review may take. */
   readonly timeout?: number;
-  /** Fail when the screen stays identical and unhandled for this long. */
   readonly stuckTimeout?: number;
-  /**
-   * Custom per-screen handlers evaluated before the built-in approve/reject driver.
-   * Return `true` when the handler interacted with the device.
-   */
   readonly handlers?: ReadonlyArray<
     (snapshot: ScreenSnapshot, device: SpeculosDevice) => Promise<boolean>
   >;
@@ -195,14 +181,9 @@ export interface ReviewOptions {
 
 export interface ReviewResult<T> {
   readonly value: T;
-  /** Every distinct screen shown while the request was pending, in order. */
   readonly steps: readonly ScreenSnapshot[];
 }
 
-/**
- * Drives a Speculos emulator through its REST API: screenshots, text events with hitboxes,
- * buttons, taps, swipes and long presses. Independent of any test runner.
- */
 export class SpeculosDevice {
   public readonly url: string;
   public readonly model: DeviceModelId;
@@ -227,8 +208,6 @@ export class SpeculosDevice {
   public setObserver(observer: ScreenObserver | undefined): void {
     this.observer = observer;
   }
-
-  // ---------------------------------------------------------------- reading the screen
 
   public async events(): Promise<readonly SpeculosScreenEvent[]> {
     const res: Response = await fetch(
@@ -255,10 +234,6 @@ export class SpeculosDevice {
     return Buffer.from(await res.arrayBuffer());
   }
 
-  /**
-   * Captures events and framebuffer together. Re-reads the events after the screenshot so the
-   * pair is guaranteed to describe the same screen.
-   */
   public async snapshot(): Promise<ScreenSnapshot> {
     for (let attempt: number = 0; attempt < 5; attempt += 1) {
       const before: readonly SpeculosScreenEvent[] = await this.events();
@@ -283,10 +258,6 @@ export class SpeculosDevice {
     };
   }
 
-  /**
-   * Waits until the text events have been unchanged for `settleMs` (animations / page
-   * transitions done), then captures. Polls `/events` only: `/screenshot` costs ~1s per call.
-   */
   public async stableSnapshot(
     options: WaitOptions & { settleMs?: number } = {},
   ): Promise<ScreenSnapshot> {
@@ -306,11 +277,6 @@ export class SpeculosDevice {
     return this.snapshot();
   }
 
-  /**
-   * Waits until the screen differs from `from`, then until it is stable. Text changes are
-   * detected by polling events; pixel-only changes (switch toggles, progress) are detected by
-   * comparing a screenshot every `pixelCheckMs`.
-   */
   public async waitForChange(
     from: ScreenSnapshot,
     options: WaitOptions & { pixelCheckMs?: number } = {},
@@ -339,10 +305,6 @@ export class SpeculosDevice {
     );
   }
 
-  /**
-   * Waits for a screen containing the text, or matching `predicate`. The predicate is evaluated
-   * against text events only (`png` is not populated while polling) to keep polling cheap.
-   */
   public async waitForScreen(
     predicate: TextMatcher | ((snapshot: ScreenSnapshot) => boolean),
     options: WaitOptions = {},
@@ -398,7 +360,6 @@ export class SpeculosDevice {
           h: event.h ?? 0,
         },
       }));
-    // `center` is only a swipe area, not a tap target.
     const fromZones: ScreenAction[] = Object.entries(this.layout.zones)
       .filter(([name]): boolean => name !== 'center')
       .map(([name, rect]): ScreenAction => ({
@@ -409,8 +370,6 @@ export class SpeculosDevice {
       }));
     return [...fromEvents, ...fromZones];
   }
-
-  // ---------------------------------------------------------------- interacting
 
   public async press(
     button: HardwareButton,
@@ -423,7 +382,6 @@ export class SpeculosDevice {
     });
   }
 
-  /** Presses a hardware button `count` times, waiting for the screen to settle in between. */
   public async pressTimes(
     button: HardwareButton,
     count: number,
@@ -435,7 +393,6 @@ export class SpeculosDevice {
     }
   }
 
-  /** Navigates with the right button until `matcher` is visible (button devices). */
   public async navigateUntilText(
     matcher: TextMatcher,
     options: WaitOptions & { button?: HardwareButton; maxSteps?: number } = {},
@@ -531,20 +488,12 @@ export class SpeculosDevice {
     });
   }
 
-  /** Records the current (stable) screen through the observer, e.g. into the test report. */
   public async capture(label: string): Promise<ScreenSnapshot> {
     const snapshot: ScreenSnapshot = await this.stableSnapshot();
     await this.observer?.onCapture?.(snapshot, label);
     return snapshot;
   }
 
-  // ---------------------------------------------------------------- review flows
-
-  /**
-   * Starts `request` (an APDU-sending call such as `wallet.signTransfer`) and drives the device
-   * review with the built-in approve driver until the request settles. Every distinct screen is
-   * recorded as a step.
-   */
   public approve<T>(
     request: () => Promise<T>,
     options: ReviewOptions = {},
@@ -552,7 +501,6 @@ export class SpeculosDevice {
     return this.review(request, 'approve', options);
   }
 
-  /** Same as {@link approve} but rejects on the device. Resolves with the request's rejection. */
   public async reject(
     request: () => Promise<unknown>,
     options: ReviewOptions = {},
@@ -623,7 +571,6 @@ export class SpeculosDevice {
     let unchangedSince: number = Date.now();
     let lastSeen: ScreenSnapshot = home;
 
-    // Wait for the review to start (the app leaves its idle screen).
     while (!settled && Date.now() < deadline) {
       const text: string = getScreenSignature(await this.events());
       if (text !== home.text) {
@@ -690,7 +637,6 @@ export class SpeculosDevice {
     }
     await pending;
 
-    // Record the final status screen ("Transaction signed", "Address verified", ...).
     await record(await this.stableSnapshot({ timeout: 2_000 }));
 
     if (outcome && !outcome.ok) {
@@ -698,8 +644,6 @@ export class SpeculosDevice {
     }
     return { value: (outcome as { ok: true; value: T }).value, steps };
   }
-
-  // ---------------------------------------------------------------- internals
 
   private async post(path: string, body: unknown): Promise<void> {
     const res: Response = await fetch(`${this.url}${path}`, {
@@ -716,7 +660,6 @@ export class SpeculosDevice {
   }
 }
 
-/** The request driven by a review rejected; carries the recorded screens. */
 export class ReviewRequestError extends Error {
   public override readonly cause: unknown;
   public readonly steps: readonly ScreenSnapshot[];

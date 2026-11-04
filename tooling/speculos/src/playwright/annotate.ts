@@ -55,10 +55,6 @@ function screenHtml(
   return `<div class="screen" style="width:${layout.width * scale + 4}px;height:${layout.height * scale + 4}px"><img src="${src}"/>${boxes}</div>`;
 }
 
-/**
- * Renders a screenshot with every event hitbox (blue, numbered) and layout zone (orange)
- * drawn on top, plus a legend with text and coordinates.
- */
 export async function renderAnnotatedScreen(
   page: Page,
   snapshot: ScreenSnapshot,
@@ -88,7 +84,6 @@ export async function renderAnnotatedScreen(
   return page.locator('#root').screenshot();
 }
 
-/** Renders all steps of a flow side by side as one overview image. */
 export async function renderFlowStrip(
   page: Page,
   steps: ReadonlyArray<{

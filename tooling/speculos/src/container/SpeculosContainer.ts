@@ -20,10 +20,6 @@ import {
   enableSpeculosExpertMode,
 } from './speculosSettings.utils';
 
-/**
- * ELF location in the d-n-labs images (their CMD ends with it). `withCommand` replaces the image
- * CMD as a whole, so the path has to be passed again; `appElfHostPath` is mounted here too.
- */
 const APP_ELF_PATH: string = '/speculos/apps/app.elf';
 
 export type DisplayMode = 'headless' | 'qt' | 'text';
@@ -33,7 +29,6 @@ export interface SpeculosContainerOptions {
   readonly imageRepo?: string;
   readonly version?: string;
   readonly modelId?: DeviceModelId;
-  /** Host ELF to bind-mount over the image's app, e.g. a locally built app on the upstream image. */
   readonly appElfHostPath?: string;
   readonly apiPort?: number;
   readonly apduPort?: number;

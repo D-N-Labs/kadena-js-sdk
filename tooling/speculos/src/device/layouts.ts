@@ -8,10 +8,6 @@ export interface ScreenRect {
   readonly h: number;
 }
 
-/**
- * Named, non-text touch targets. Speculos only reports text events, so icons (settings gear,
- * back arrow, page navigation chevrons) and the hold-to-sign area need fixed coordinates.
- */
 export type TouchZoneName =
   | 'settings'
   | 'back'
@@ -33,10 +29,6 @@ function box(cx: number, cy: number, w: number, h: number): ScreenRect {
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
-/**
- * Screen geometry per device. Touch zones match the coordinates used by the screen driver in
- * `containers/speculosScreen.utils.ts` and `containers/speculosSettings.utils.ts`.
- */
 export const SPECULOS_LAYOUTS: Readonly<
   Record<DeviceModelId, SpeculosDeviceLayout>
 > = {
