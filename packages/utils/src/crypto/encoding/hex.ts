@@ -12,7 +12,9 @@ export function binToHex(array: Uint8Array): HexString {
  * Convert a hex string to a Uint8Array binary object.
  */
 
-export function hexToBin(hexString: string): Uint8Array<ArrayBuffer> {
+export function hexToBin(
+  hexString: string | HexString,
+): Uint8Array<ArrayBuffer> {
   if (!isHex(hexString)) {
     throw new Error(`Invalid hex string: ${hexString}`);
   }
