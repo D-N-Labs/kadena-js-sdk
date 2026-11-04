@@ -204,8 +204,8 @@ describe('InMemoryApduTransport', (): void => {
         pubKeyHex,
         sigHex,
       );
-      expect(hash(built.pactPayload.cmd)).toBe(built.pactPayload.hash);
-      expect(verifySig(hashBin(built.pactPayload.cmd), sigHex, pubKeyHex)).toBe(
+      expect(hash(built.payload.cmd)).toBe(built.payload.hash);
+      expect(verifySig(hashBin(built.payload.cmd), sigHex, pubKeyHex)).toBe(
         true,
       );
     }

@@ -149,7 +149,7 @@ export function constructPactCommand(
   return {
     pubkey,
     signature,
-    pactPayload: {
+    payload: {
       cmd,
       hash: hash(cmd),
       sigs: [{ sig: signature }],
@@ -206,7 +206,7 @@ export class SignTransferTxCommand extends BaseKadenaCommand<
         data: {
           pubkey,
           signature,
-          pactPayload: {
+          payload: {
             cmd: '',
             hash: '',
             sigs: [{ sig: signature }],

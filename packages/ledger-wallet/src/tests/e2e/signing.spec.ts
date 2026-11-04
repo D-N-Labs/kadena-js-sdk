@@ -16,10 +16,10 @@ function expectVerifiedPactCommand(
 ): void {
   expect(result.pubkey).toHaveLength(64);
   expect(result.signature).toHaveLength(128);
-  expect(result.pactPayload.sigs[0]?.sig).toBe(result.signature);
-  expect(hash(result.pactPayload.cmd)).toBe(result.pactPayload.hash);
+  expect(result.payload.sigs[0]?.sig).toBe(result.signature);
+  expect(hash(result.payload.cmd)).toBe(result.payload.hash);
   expect(
-    wallet.verify(result.pactPayload.hash, result.signature, result.pubkey),
+    wallet.verify(result.payload.hash, result.signature, result.pubkey),
   ).toBe(true);
 }
 
@@ -63,7 +63,7 @@ test.describe('on-device review', () => {
       },
     );
 
-    expect(result.pactPayload.cmd).toContain('coin.transfer');
+    expect(result.payload.cmd).toContain('coin.transfer');
     expectVerifiedPactCommand(wallet, result);
     // The review must have shown the amount.
     const shown: string = steps.map((s) => s.text).join('|');
@@ -86,8 +86,8 @@ test.describe('on-device review', () => {
       },
     );
 
-    expect(result.pactPayload.cmd).toContain('coin.transfer-create');
-    expect(result.pactPayload.cmd).toContain('10.0');
+    expect(result.payload.cmd).toContain('coin.transfer-create');
+    expect(result.payload.cmd).toContain('10.0');
     expectVerifiedPactCommand(wallet, result);
   });
 
@@ -108,7 +108,7 @@ test.describe('on-device review', () => {
       },
     );
 
-    expect(result.pactPayload.cmd).toContain('coin.transfer-crosschain');
+    expect(result.payload.cmd).toContain('coin.transfer-crosschain');
     expectVerifiedPactCommand(wallet, result);
   });
 

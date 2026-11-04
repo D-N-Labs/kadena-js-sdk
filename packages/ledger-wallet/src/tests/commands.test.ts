@@ -360,7 +360,7 @@ describe('Kadena DMK Custom Commands', (): void => {
       if (!isSuccessCommandResult(result)) {
         throw new Error('expected a success result');
       }
-      return result.data.pactPayload.cmd;
+      return result.data.payload.cmd;
     };
 
     const makeTransferCmd = (): SignTransferTxCommand =>

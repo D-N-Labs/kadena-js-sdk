@@ -71,5 +71,5 @@ export interface TransferCrossChainTxParams extends TransferTxParams {
 export interface BuildTransactionResult {
   readonly pubkey: HexString;
   readonly signature: HexString;
-  readonly pactPayload: PactCommandPayload;
+  readonly payload: PactCommandPayload;
 }

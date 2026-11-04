@@ -183,20 +183,18 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
 
       expect(transferRes.pubkey).toBe(expectedPubKey);
       expect(transferRes.signature).toHaveLength(128);
-      expect(transferRes.pactPayload.cmd).toContain('coin.transfer');
-      expect(hash(transferRes.pactPayload.cmd)).toBe(
-        transferRes.pactPayload.hash,
-      );
+      expect(transferRes.payload.cmd).toContain('coin.transfer');
+      expect(hash(transferRes.payload.cmd)).toBe(transferRes.payload.hash);
       expect(
         wallet.verify(
-          transferRes.pactPayload.hash,
+          transferRes.payload.hash,
           transferRes.signature,
           transferRes.pubkey,
         ),
       ).toBe(true);
       expect(
         wallet.verify(
-          transferRes.pactPayload.cmd,
+          transferRes.payload.cmd,
           hexToBin(transferRes.signature),
           hexToBin(transferRes.pubkey),
         ),
@@ -215,12 +213,12 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
       );
 
       expect(createRes.pubkey).toBe(expectedPubKey);
-      expect(createRes.pactPayload.cmd).toContain('free.token.transfer-create');
-      expect(createRes.pactPayload.cmd).toContain('20.0');
-      expect(hash(createRes.pactPayload.cmd)).toBe(createRes.pactPayload.hash);
+      expect(createRes.payload.cmd).toContain('free.token.transfer-create');
+      expect(createRes.payload.cmd).toContain('20.0');
+      expect(hash(createRes.payload.cmd)).toBe(createRes.payload.hash);
       expect(
         wallet.verify(
-          createRes.pactPayload.hash,
+          createRes.payload.hash,
           createRes.signature,
           createRes.pubkey,
         ),
@@ -237,15 +235,11 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
         });
 
       expect(crossChainRes.pubkey).toBe(expectedPubKey);
-      expect(crossChainRes.pactPayload.cmd).toContain(
-        'coin.transfer-crosschain',
-      );
-      expect(hash(crossChainRes.pactPayload.cmd)).toBe(
-        crossChainRes.pactPayload.hash,
-      );
+      expect(crossChainRes.payload.cmd).toContain('coin.transfer-crosschain');
+      expect(hash(crossChainRes.payload.cmd)).toBe(crossChainRes.payload.hash);
       expect(
         wallet.verify(
-          crossChainRes.pactPayload.hash,
+          crossChainRes.payload.hash,
           crossChainRes.signature,
           crossChainRes.pubkey,
         ),
@@ -280,15 +274,11 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
           network: 'mainnet01',
         });
 
-        expect(transferRes.pactPayload.cmd).toContain(
-          '"creationTime":1700000000',
-        );
-        expect(transferRes.pactPayload.cmd).toContain(
-          `\\"k:${recipient}\\" 15.0`,
-        );
+        expect(transferRes.payload.cmd).toContain('"creationTime":1700000000');
+        expect(transferRes.payload.cmd).toContain(`\\"k:${recipient}\\" 15.0`);
         expect(
           wallet.verify(
-            transferRes.pactPayload.hash,
+            transferRes.payload.hash,
             transferRes.signature,
             transferRes.pubkey,
           ),
@@ -307,13 +297,13 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
             nonce: 'delayed-approval-nonce',
           });
 
-        expect(createRes.pactPayload.cmd).toContain(
+        expect(createRes.payload.cmd).toContain(
           `"creationTime":${currentCreateSec}`,
         );
-        expect(createRes.pactPayload.cmd).toContain('25.0');
+        expect(createRes.payload.cmd).toContain('25.0');
         expect(
           wallet.verify(
-            createRes.pactPayload.hash,
+            createRes.payload.hash,
             createRes.signature,
             createRes.pubkey,
           ),
@@ -331,12 +321,12 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
           });
 
         expect(crossChainRes.pubkey).toBe(transport.getPublicKey(1));
-        expect(crossChainRes.pactPayload.cmd).toContain(
+        expect(crossChainRes.payload.cmd).toContain(
           `"creationTime":${currentCrossSec}`,
         );
         expect(
           wallet.verify(
-            crossChainRes.pactPayload.hash,
+            crossChainRes.payload.hash,
             crossChainRes.signature,
             crossChainRes.pubkey,
           ),
@@ -386,7 +376,7 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
       ).toEqual([P1_FIRST_CHUNK, P1_LAST_CHUNK]);
       expect(
         wallet.verify(
-          multiChunkTransfer.pactPayload.hash,
+          multiChunkTransfer.payload.hash,
           multiChunkTransfer.signature,
           multiChunkTransfer.pubkey,
         ),
@@ -411,7 +401,7 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
       ).toEqual([P1_FIRST_CHUNK, P1_LAST_CHUNK]);
       expect(
         wallet.verify(
-          multiChunkCreate.pactPayload.hash,
+          multiChunkCreate.payload.hash,
           multiChunkCreate.signature,
           multiChunkCreate.pubkey,
         ),
@@ -437,7 +427,7 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
       ).toEqual([P1_FIRST_CHUNK, P1_LAST_CHUNK]);
       expect(
         wallet.verify(
-          multiChunkCrossChain.pactPayload.hash,
+          multiChunkCrossChain.payload.hash,
           multiChunkCrossChain.signature,
           multiChunkCrossChain.pubkey,
         ),
@@ -687,7 +677,7 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
       expect(transferIndex2.pubkey).toBe(transport.getPublicKey(2));
       expect(
         wallet.verify(
-          transferIndex2.pactPayload.hash,
+          transferIndex2.payload.hash,
           transferIndex2.signature,
           transferIndex2.pubkey,
         ),
@@ -704,7 +694,7 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
       expect(createIndex3.pubkey).toBe(transport.getPublicKey(3));
       expect(
         wallet.verify(
-          createIndex3.pactPayload.hash,
+          createIndex3.payload.hash,
           createIndex3.signature,
           createIndex3.pubkey,
         ),
@@ -722,7 +712,7 @@ describe('LedgerWallet (with InMemoryApduTransport)', (): void => {
       expect(crossChainIndex4.pubkey).toBe(transport.getPublicKey(4));
       expect(
         wallet.verify(
-          crossChainIndex4.pactPayload.hash,
+          crossChainIndex4.payload.hash,
           crossChainIndex4.signature,
           crossChainIndex4.pubkey,
         ),
