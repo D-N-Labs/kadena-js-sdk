@@ -19,6 +19,7 @@ export type Signature = {
 };
 
 export interface TransferTxParams {
+  readonly index?: number;
   readonly path?: string;
   readonly namespace?: string;
   readonly module?: string;

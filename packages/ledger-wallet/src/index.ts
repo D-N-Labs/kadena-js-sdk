@@ -1,11 +1,14 @@
-export * from './commands';
-export * from './constants';
-export * from './errors';
-export * from './KadenaLedgerClient';
-export * from './KadenaLedgerScheme';
-export * from './LedgerWallet';
-export * from './mock';
-export * from './path';
-export * from './transports';
+export {
+  KADENA_COMMAND_ERRORS,
+  KadenaCommandError,
+  normalizeKadenaError,
+  type KadenaCommandErrorCode,
+} from './errors';
+export {
+  KadenaLedgerClient,
+  type KadenaClientOptions,
+} from './KadenaLedgerClient';
+export { KadenaLedgerScheme } from './KadenaLedgerScheme';
+export { LedgerWallet } from './LedgerWallet';
+export { webHidTransportFactory } from './transports';
 export * from './types';
-export * from './utils/apduStreamer.utils';

@@ -6,6 +6,8 @@ export const INS_GET_PUBLIC_KEY: number = 0x02; // getPublicKey (silent)
 export const INS_SIGN_TX: number = 0x03; // signTransaction (raw pact string)
 export const INS_SIGN_HASH: number = 0x04; // signHash (32-byte hash)
 export const INS_SIGN_TRANSFER_TX: number = 0x10; // signTransfer (structured transfer)
+export const INS_SIGN_TRANSFER_CREATE_TX: number = 0x11; // signTransferCreate (structured transfer-create)
+export const INS_SIGN_TRANSFER_CROSSCHAIN_TX: number = 0x12; // signTransferCrossChain (structured cross-chain transfer)
 
 export const P1_FIRST_CHUNK: number = 0x00;
 export const P1_INTERMEDIATE_CHUNK: number = 0x00;

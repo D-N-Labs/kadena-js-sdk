@@ -1,4 +1,3 @@
-import type { HexString } from '@dn-labs/kadena-types/encoding';
 import { binToHex } from '@dn-labs/kadena-utils/crypto';
 import {
   type Apdu,
@@ -15,16 +14,14 @@ import {
 } from '../constants';
 import type { KadenaCommandErrorCode } from '../errors';
 import { serializeBip32Path } from '../path';
+import type { GetPublicKeyResult } from '../types';
 import { BaseKadenaCommand } from './BaseKadena.command';
+
+export type { GetPublicKeyResult };
 
 export interface GetPublicKeyCommandArgs {
   readonly path: string;
   readonly prompt?: boolean;
-}
-
-export interface GetPublicKeyResult {
-  readonly publicKey: HexString;
-  readonly address: string;
 }
 
 export class GetPublicKeyCommand extends BaseKadenaCommand<

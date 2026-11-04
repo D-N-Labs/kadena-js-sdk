@@ -2,6 +2,7 @@ import {
   type Apdu,
   ApduBuilder,
   type ApduResponse,
+  CommandUtils,
 } from '@ledgerhq/device-management-kit';
 import {
   CLA_KADENA,
@@ -97,6 +98,10 @@ export async function streamChunkedApdu(
       .build();
 
     finalResponse = await sendRawApdu(apdu.getRawApdu());
+
+    if (!CommandUtils.isSuccessResponse(finalResponse)) {
+      return finalResponse;
+    }
 
     offset += currentChunkSize;
     chunkIndex++;

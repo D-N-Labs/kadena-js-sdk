@@ -14,6 +14,8 @@ import {
 
 export type KadenaCommandErrorCode =
   | '6985'
+  | '6986'
+  | '6901'
   | '6984'
   | '6a80'
   | '6982'
@@ -28,6 +30,14 @@ export type KadenaCommandErrorCode =
 
 export const KADENA_COMMAND_ERRORS: CommandErrors<KadenaCommandErrorCode> = {
   '6985': {
+    message: 'User rejected the request on the Ledger device.',
+    tag: 'LedgerUserRejectedError',
+  },
+  '6986': {
+    message: 'User rejected the request on the Ledger device.',
+    tag: 'LedgerUserRejectedError',
+  },
+  '6901': {
     message: 'User rejected the request on the Ledger device.',
     tag: 'LedgerUserRejectedError',
   },
@@ -94,6 +104,52 @@ export class KadenaCommandError extends DeviceExchangeError<KadenaCommandErrorCo
   }
 }
 
+function hasStringErrorCode(
+  value: unknown,
+): value is { readonly errorCode: string; readonly message?: unknown } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'errorCode' in value &&
+    typeof value.errorCode === 'string'
+  );
+}
+
+function extractErrorMessage(value: unknown): string {
+  if (typeof value === 'object' && value !== null) {
+    const baseMessage: string | undefined =
+      value instanceof Error && value.message.length > 0
+        ? value.message
+        : 'message' in value &&
+            typeof value.message === 'string' &&
+            value.message.length > 0
+          ? value.message
+          : undefined;
+
+    const nestedError: unknown =
+      'originalError' in value ? value.originalError : undefined;
+    const nestedMessage: string | undefined =
+      nestedError !== undefined && nestedError !== null
+        ? extractErrorMessage(nestedError)
+        : undefined;
+
+    if (baseMessage !== undefined) {
+      if (
+        nestedMessage !== undefined &&
+        nestedMessage !== 'Unknown error' &&
+        !baseMessage.includes(nestedMessage)
+      ) {
+        return `${baseMessage} (${nestedMessage})`;
+      }
+      return baseMessage;
+    }
+    if (nestedMessage !== undefined && nestedMessage !== 'Unknown error') {
+      return nestedMessage;
+    }
+  }
+  return 'Unknown error';
+}
+
 export function handleKadenaApduError(
   response: ApduResponse,
 ): KadenaCommandError {
@@ -109,7 +165,19 @@ export function handleKadenaApduError(
     });
   }
 
-  return GlobalCommandErrorHandler.handle(response) as KadenaCommandError;
+  const globalError = GlobalCommandErrorHandler.handle(response);
+  const baseMessage: string | undefined = globalError.message;
+  const message: string = baseMessage
+    ? baseMessage.includes(code)
+      ? baseMessage
+      : `${baseMessage} (0x${code})`
+    : `Unexpected APDU status word: 0x${code}`;
+  return new KadenaCommandError({
+    errorCode: '5223',
+    message,
+    tag: globalError._tag,
+    originalError: globalError,
+  });
 }
 
 export function normalizeKadenaError(
@@ -119,15 +187,14 @@ export function normalizeKadenaError(
     | InvalidResponseFormatError
     | InvalidStatusWordError
     | InvalidArgumentError
-    | UnknownDeviceExchangeError,
+    | UnknownDeviceExchangeError
+    | unknown,
 ): KadenaCommandError {
-  if (
-    err &&
-    typeof err === 'object' &&
-    'errorCode' in err &&
-    typeof (err as { errorCode: unknown }).errorCode === 'string'
-  ) {
-    const code: string = (err as { errorCode: string }).errorCode;
+  if (err instanceof KadenaCommandError) {
+    return err;
+  }
+  if (hasStringErrorCode(err)) {
+    const code: string = err.errorCode.toLowerCase();
     if (isCommandErrorCode(code, KADENA_COMMAND_ERRORS)) {
       const errorDef = KADENA_COMMAND_ERRORS[code];
       return new KadenaCommandError({
@@ -140,7 +207,7 @@ export function normalizeKadenaError(
   }
   return new KadenaCommandError({
     errorCode: '5223',
-    message: 'Unknown error',
+    message: extractErrorMessage(err),
     originalError: err,
   });
 }

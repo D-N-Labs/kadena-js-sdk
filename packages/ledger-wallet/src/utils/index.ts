@@ -1,3 +1,7 @@
 export * from './apduStreamer.utils';
-export { textPayload } from './string.utils';
+export {
+  classifySignPayload,
+  textPayload,
+  type ClassifiedSignPayload,
+} from './string.utils';
 export { concatBuffers } from './uintArray.utils';
