@@ -207,5 +207,3 @@ export const test = base.extend<SpeculosTestFixtures, SpeculosWorkerFixtures>({
     await use(speculosTransportFactory(speculos.url, true, speculos.model));
   },
 });
-
-export { expect } from '@playwright/test';
