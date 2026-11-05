@@ -7,26 +7,10 @@
   "author": "DΞN Labs",
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
-    },
-    "./react": {
-      "types": "./dist/react.d.mts",
-      "import": "./dist/react.mjs",
-      "require": "./dist/react.cjs"
-    },
-    "./vue": {
-      "types": "./dist/vue.d.mts",
-      "import": "./dist/vue.mjs",
-      "require": "./dist/vue.cjs"
-    },
-    "./node": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
-    }
+    ".": "./.generated/index.ts",
+    "./react": "./src/react/index.ts",
+    "./vue": "./src/vue/index.ts",
+    "./node": "./.generated/index.ts"
   },
   "scripts": {
     "build": "openapi-ts && tsdown",
@@ -61,6 +45,30 @@
     },
     "vue": {
       "optional": true
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./react": {
+        "types": "./dist/react.d.mts",
+        "import": "./dist/react.mjs",
+        "require": "./dist/react.cjs"
+      },
+      "./vue": {
+        "types": "./dist/vue.d.mts",
+        "import": "./dist/vue.mjs",
+        "require": "./dist/vue.cjs"
+      },
+      "./node": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      }
     }
   }
 }

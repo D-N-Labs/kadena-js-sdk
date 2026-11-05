@@ -5,21 +5,9 @@
   "description": "Speculos (Ledger emulator) test tooling: testcontainer, screen driver and Playwright fixtures",
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.mts",
-      "development": "./src/index.ts",
-      "default": "./dist/index.mjs"
-    },
-    "./playwright": {
-      "types": "./dist/playwright.d.mts",
-      "development": "./src/playwright/index.ts",
-      "default": "./dist/playwright.mjs"
-    },
-    "./playwright/config": {
-      "types": "./dist/playwright-config.d.mts",
-      "development": "./src/playwright/config.ts",
-      "default": "./dist/playwright-config.mjs"
-    },
+    ".": "./src/index.ts",
+    "./playwright": "./src/playwright/index.ts",
+    "./playwright/config": "./src/playwright/config.ts",
     "./register": "./register.mjs"
   },
   "files": [

@@ -7,27 +7,9 @@
   "author": "DΞN Labs",
   "type": "module",
   "exports": {
-    "./crypto": {
-      "types": "./dist/crypto.d.mts",
-      "development": "./src/crypto/index.ts",
-      "import": "./dist/crypto.mjs",
-      "require": "./dist/crypto.cjs",
-      "default": "./dist/crypto.mjs"
-    },
-    "./bip39": {
-      "types": "./dist/bip39.d.mts",
-      "development": "./src/bip39/index.ts",
-      "import": "./dist/bip39.mjs",
-      "require": "./dist/bip39.cjs",
-      "default": "./dist/bip39.mjs"
-    },
-    "./keystore": {
-      "types": "./dist/keystore.d.mts",
-      "development": "./src/keystore/index.ts",
-      "import": "./dist/keystore.mjs",
-      "require": "./dist/keystore.cjs",
-      "default": "./dist/keystore.mjs"
-    }
+    "./crypto": "./src/crypto/index.ts",
+    "./bip39": "./src/bip39/index.ts",
+    "./keystore": "./src/keystore/index.ts"
   },
   "files": [
     "dist"
@@ -59,6 +41,26 @@
     "vitest": "5.0.5"
   },
   "publishConfig": {
+    "exports": {
+      "./crypto": {
+        "types": "./dist/crypto.d.mts",
+        "import": "./dist/crypto.mjs",
+        "require": "./dist/crypto.cjs",
+        "default": "./dist/crypto.mjs"
+      },
+      "./bip39": {
+        "types": "./dist/bip39.d.mts",
+        "import": "./dist/bip39.mjs",
+        "require": "./dist/bip39.cjs",
+        "default": "./dist/bip39.mjs"
+      },
+      "./keystore": {
+        "types": "./dist/keystore.d.mts",
+        "import": "./dist/keystore.mjs",
+        "require": "./dist/keystore.cjs",
+        "default": "./dist/keystore.mjs"
+      }
+    },
     "provenance": true
   }
 }

@@ -12,7 +12,6 @@
       "outputLogs": "new-only"
     },
     "test:e2e": {
-      "dependsOn": ["^build"],
       "cache": false,
       "passThroughEnv": ["CI", "PW_WORKERS", "SPECULOS_*"]
     },
@@ -20,7 +19,7 @@
       "dependsOn": ["^lint"]
     },
     "check-types": {
-      "dependsOn": ["^build", "^check-types"]
+      "dependsOn": ["^check-types"]
     },
     "format:check": {
       "inputs": ["$TURBO_DEFAULT$", ".prettierrc*", ".prettierignore"],
