@@ -1,22 +1,25 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
+import { hexToBin } from '@dn-labs/kadena-utils/crypto';
 import {
   createHardwareAccount,
-  IHardwareAccount,
-  IHardwareWalletScheme,
+  type IHardwareAccount,
+  type IHardwareWalletScheme,
 } from '@dn-labs/wallet-sdk';
 import type {
   GetAppAndVersionResponse,
   TransportFactory,
 } from '@ledgerhq/device-management-kit';
-import type { GetPublicKeyResult } from './commands';
 import { KadenaLedgerClient } from './KadenaLedgerClient';
 import { KadenaLedgerScheme } from './KadenaLedgerScheme';
+import { resolveKadenaDerivationPath } from './path';
 import type {
   BuildTransactionResult,
+  GetPublicKeyResult,
   LedgerDerivationOptions,
   TransferCrossChainTxParams,
   TransferTxParams,
 } from './types';
+import { type ClassifiedSignPayload, classifySignPayload } from './utils';
 
 export class LedgerWallet {
   readonly #client: KadenaLedgerClient;
@@ -81,17 +84,8 @@ export class LedgerWallet {
       publicKey,
       index,
       scheme: this.#scheme,
-      signer: async (payload: Uint8Array | string): Promise<Uint8Array> => {
-        this.assertNotClosed();
-        const payloadBytes: Uint8Array =
-          typeof payload === 'string'
-            ? new TextEncoder().encode(payload)
-            : payload;
-        if (payloadBytes.length === 32) {
-          return this.#client.signHash(path, payloadBytes);
-        }
-        return this.#client.signTx(path, payloadBytes);
-      },
+      signer: async (payload: Uint8Array | string): Promise<Uint8Array> =>
+        this.sign(payload, { index, path }),
     });
   }
 
@@ -101,41 +95,56 @@ export class LedgerWallet {
   ): Promise<Uint8Array> {
     this.assertNotClosed();
     const { path } = this.resolveDerivation(options);
-    const payloadBytes: Uint8Array =
-      typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
-    if (payloadBytes.length === 32) {
-      return this.#client.signHash(path, payloadBytes);
+    const classified: ClassifiedSignPayload = classifySignPayload(payload);
+    if (classified.kind === 'hash') {
+      return this.#client.signHash(path, classified.bytes);
     }
-    return this.#client.signTx(path, payloadBytes);
+    return this.#client.signTx(path, classified.bytes);
   }
 
   public async signTransfer(
     params: TransferTxParams,
   ): Promise<BuildTransactionResult> {
     this.assertNotClosed();
-    return this.#client.signTransferTx(params);
+    const { path } = this.resolveDerivation({
+      index: params.index,
+      path: params.path,
+    });
+    return this.#client.signTransferTx({ ...params, path });
   }
 
   public async signTransferCreate(
     params: TransferTxParams,
   ): Promise<BuildTransactionResult> {
     this.assertNotClosed();
-    return this.#client.signTransferCreateTx(params);
+    const { path } = this.resolveDerivation({
+      index: params.index,
+      path: params.path,
+    });
+    return this.#client.signTransferCreateTx({ ...params, path });
   }
 
   public async signTransferCrossChain(
     params: TransferCrossChainTxParams,
   ): Promise<BuildTransactionResult> {
     this.assertNotClosed();
-    return this.#client.signTransferCrossChainTx(params);
+    const { path } = this.resolveDerivation({
+      index: params.index,
+      path: params.path,
+    });
+    return this.#client.signTransferCrossChainTx({ ...params, path });
   }
 
   public verify(
     payload: Uint8Array | string,
-    signature: Uint8Array,
-    publicKey: Uint8Array,
+    signature: Uint8Array | HexString | string,
+    publicKey: Uint8Array | HexString | string,
   ): boolean {
-    return this.#scheme.verify(payload, signature, publicKey);
+    const sigBytes: Uint8Array =
+      typeof signature === 'string' ? hexToBin(signature) : signature;
+    const pubKeyBytes: Uint8Array =
+      typeof publicKey === 'string' ? hexToBin(publicKey) : publicKey;
+    return this.#scheme.verify(payload, sigBytes, pubKeyBytes);
   }
 
   public async close(): Promise<void> {
@@ -152,7 +161,25 @@ export class LedgerWallet {
     prompt: boolean;
     path: string;
   } {
-    const { prompt = false, index = 0 } = options;
+    const { prompt = false } = options;
+    if (options.path !== undefined) {
+      if (!this.#scheme.validatePath(options.path)) {
+        throw new Error(
+          `Invalid Kadena derivation path: "${options.path}". Expected format: m/44'/626'/<index>'.`,
+        );
+      }
+      const resolved = resolveKadenaDerivationPath({
+        index: options.index,
+        path: options.path,
+      });
+      return {
+        index: resolved.index,
+        path: resolved.path,
+        prompt,
+      };
+    }
+
+    const index: number = options.index ?? 0;
     const path: string = this.#scheme.buildPath({
       index,
     });

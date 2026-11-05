@@ -18,7 +18,13 @@ export type Signature = {
   readonly sig: string;
 };
 
+export type TransferTextField = Exclude<
+  keyof TransferTxFields,
+  'path' | 'txType'
+>;
+
 export interface TransferTxParams {
+  readonly index?: number;
   readonly path?: string;
   readonly namespace?: string;
   readonly module?: string;
@@ -34,6 +40,30 @@ export interface TransferTxParams {
   readonly nonce?: string;
 }
 
+export interface TransferTxFields {
+  readonly path: string;
+  readonly txType: TransactionType;
+  readonly recipient: string;
+  readonly targetChain: string;
+  readonly network: string;
+  readonly amount: string;
+  readonly namespace: string;
+  readonly module: string;
+  readonly gasPrice: string;
+  readonly gasLimit: string;
+  readonly creationTime: string;
+  readonly chainId: string;
+  readonly nonce: string;
+  readonly ttl: string;
+}
+
+export interface SignTransferTxCommandArgs {
+  readonly params?: TransferTxParams;
+  readonly txType?: TransactionType;
+  readonly p1?: number;
+  readonly rawChunkPayload?: Uint8Array;
+}
+
 export interface TransferCrossChainTxParams extends TransferTxParams {
   readonly targetChain?: number;
 }
@@ -41,5 +71,5 @@ export interface TransferCrossChainTxParams extends TransferTxParams {
 export interface BuildTransactionResult {
   readonly pubkey: HexString;
   readonly signature: HexString;
-  readonly pactPayload: PactCommandPayload;
+  readonly payload: PactCommandPayload;
 }

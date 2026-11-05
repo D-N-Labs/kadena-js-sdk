@@ -1,25 +1,31 @@
 import type { HexString } from '@dn-labs/kadena-types/encoding';
 import {
   SignatureAlgorithm,
+  type IEd25519KeyPair,
   type IPublicKey,
+  type SignatureWithHash,
 } from '@dn-labs/kadena-types/signing';
-import { hexToBin, toHex } from '@dn-labs/kadena-utils/crypto';
+import {
+  binToHex,
+  genKeyPair,
+  hash,
+  hashBin,
+  hexToBin,
+  sign,
+  toHex,
+} from '@dn-labs/kadena-utils/crypto';
 import { CoinType, MAX_HARDENED_INDEX } from '@dn-labs/wallet-sdk';
-import type { TransportFactory } from '@ledgerhq/device-management-kit';
 import { describe, expect, test } from 'vitest';
+import { INS_SIGN_HASH, INS_SIGN_TX } from '../constants';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
 import { KadenaLedgerScheme } from '../KadenaLedgerScheme';
-import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
+import {
+  createInMemoryTransport,
+  type InMemoryTransportAdapter,
+} from './fakes';
 
 describe('KadenaLedgerScheme', (): void => {
   const scheme: KadenaLedgerScheme = new KadenaLedgerScheme();
-
-  async function createConnection(): Promise<KadenaLedgerClient> {
-    const factory: TransportFactory = mockDmkTransportFactory(
-      new MockKadenaDevice(),
-    );
-    return KadenaLedgerClient.createWithTransport(factory);
-  }
 
   test('holds proper scheme metadata', (): void => {
     expect(scheme.id).toBe('kadena-ledger');
@@ -62,74 +68,135 @@ describe('KadenaLedgerScheme', (): void => {
     expect(scheme.validatePath('invalid')).toBe(false);
   });
 
-  test('derives keypair (public key material) from hardware connection', async (): Promise<void> => {
-    const client: KadenaLedgerClient = await createConnection();
-    const result: IPublicKey = await scheme.deriveKeyPair(client, {
-      index: 0,
-    });
+  test('derives keypair (public key material) from in-memory hardware transport', async (): Promise<void> => {
+    const transport: InMemoryTransportAdapter = createInMemoryTransport();
+    const client: KadenaLedgerClient =
+      await KadenaLedgerClient.createWithTransport(transport);
 
-    expect(result.publicKey).toHaveLength(64);
+    try {
+      const result0: IPublicKey = await scheme.deriveKeyPair(client, {
+        index: 0,
+      });
+      expect(result0.publicKey).toBe(transport.getPublicKey(0));
+
+      const result2: IPublicKey = await scheme.deriveKeyPair(
+        client,
+        "m/44'/626'/2'",
+      );
+      expect(result2.publicKey).toBe(transport.getPublicKey(2));
+
+      await expect(
+        scheme.deriveKeyPair(client, "m/44'/60'/0'"),
+      ).rejects.toThrow('Invalid Kadena derivation path');
+    } finally {
+      await client.close();
+    }
   });
 
-  test('derives keypair with string path and validates path', async (): Promise<void> => {
-    const client: KadenaLedgerClient = await createConnection();
-    const result: IPublicKey = await scheme.deriveKeyPair(
-      client,
-      "m/44'/626'/2'",
-    );
+  test('verifies genuine Ed25519 signature for string, binary, 32-byte hash, hex hash, and base64url hash payloads', (): void => {
+    const keyPair: IEd25519KeyPair = genKeyPair();
+    const payload = 'test-verification-message';
+    const { sig }: SignatureWithHash = sign(payload, keyPair);
+    const payloadBytes: Uint8Array = new TextEncoder().encode(payload);
+    const digestBytes: Uint8Array = hashBin(payloadBytes);
+    const digestHex: string = binToHex(digestBytes);
+    const digestBase64Url: string = hash(payload);
 
-    expect(result.publicKey).toHaveLength(64);
-
-    await expect(scheme.deriveKeyPair(client, "m/44'/60'/0'")).rejects.toThrow(
-      'Invalid Kadena derivation path',
-    );
+    expect(
+      scheme.verify(payload, hexToBin(sig!), hexToBin(keyPair.publicKey)),
+    ).toBe(true);
+    expect(
+      scheme.verify(digestBytes, hexToBin(sig!), hexToBin(keyPair.publicKey)),
+    ).toBe(true);
+    expect(
+      scheme.verify(digestHex, hexToBin(sig!), hexToBin(keyPair.publicKey)),
+    ).toBe(true);
+    expect(
+      scheme.verify(
+        digestBase64Url,
+        hexToBin(sig!),
+        hexToBin(keyPair.publicKey),
+      ),
+    ).toBe(true);
+    expect(
+      scheme.verify(
+        'tampered-payload',
+        hexToBin(sig!),
+        hexToBin(keyPair.publicKey),
+      ),
+    ).toBe(false);
   });
 
-  test('signs message via hardware connection with string or binary payload', async (): Promise<void> => {
-    const client: KadenaLedgerClient = await createConnection();
-    const sigStr: Uint8Array = await scheme.sign('test-message', client);
-    const sigBin: Uint8Array = await scheme.sign(
-      new Uint8Array([1, 2, 3]),
-      client,
-    );
+  test('routes 32-byte Uint8Array and 64-char hex strings to INS_SIGN_HASH and transactions to INS_SIGN_TX across account indices', async (): Promise<void> => {
+    const transport: InMemoryTransportAdapter = createInMemoryTransport();
+    const client: KadenaLedgerClient =
+      await KadenaLedgerClient.createWithTransport(transport);
 
-    expect(sigStr).toHaveLength(64);
-    expect(sigBin).toHaveLength(64);
+    try {
+      const digest: Uint8Array = hashBin('scheme-hash-test');
+      const digestHex: string = binToHex(digest);
 
-    const sigHash: Uint8Array = await scheme.sign(
-      new Uint8Array(32).fill(0x55),
-      client,
-    );
-    expect(sigHash).toHaveLength(64);
-  });
+      transport.clearSentApdus();
+      const sigIndex0: Uint8Array = await scheme.sign(digest, client);
+      expect(transport.sentApdus[0]?.ins).toBe(INS_SIGN_HASH);
+      expect(transport.sentApdus[0]?.data.subarray(0, 32)).toEqual(digest);
+      expect(
+        scheme.verify(digest, sigIndex0, hexToBin(transport.getPublicKey(0))),
+      ).toBe(true);
 
-  test('verifies genuine Ed25519 signature', async (): Promise<void> => {
-    const client: KadenaLedgerClient = await createConnection();
-    const { publicKey }: IPublicKey = await scheme.deriveKeyPair(client, {
-      index: 0,
-    });
-    const payload: Uint8Array = new Uint8Array([1, 2, 3, 4]);
-    const signature: Uint8Array = await scheme.sign(payload, client);
+      transport.clearSentApdus();
+      const sigHexIndex2: Uint8Array = await scheme.sign(digestHex, client, {
+        index: 2,
+      });
+      expect(transport.sentApdus[0]?.ins).toBe(INS_SIGN_HASH);
+      expect(transport.sentApdus[0]?.data.subarray(0, 32)).toEqual(digest);
+      expect(
+        scheme.verify(
+          digest,
+          sigHexIndex2,
+          hexToBin(transport.getPublicKey(2)),
+        ),
+      ).toBe(true);
+      expect(
+        scheme.verify(
+          digest,
+          sigHexIndex2,
+          hexToBin(transport.getPublicKey(0)),
+        ),
+      ).toBe(false);
 
-    const isValid: boolean = scheme.verify(
-      payload,
-      signature,
-      hexToBin(publicKey),
-    );
-    expect(isValid).toBe(true);
+      transport.clearSentApdus();
+      const rawTx32Chars = '(coin.transfer "a" "b" 1.000000)'; // 32 ASCII chars, not a 64-char hex hash
+      expect(rawTx32Chars.length).toBe(32);
+      const txSigIndex3: Uint8Array = await scheme.sign(rawTx32Chars, client, {
+        path: "m/44'/626'/3'",
+      });
+      expect(transport.sentApdus[0]?.ins).toBe(INS_SIGN_TX);
+      expect(
+        scheme.verify(
+          rawTx32Chars,
+          txSigIndex3,
+          hexToBin(transport.getPublicKey(3)),
+        ),
+      ).toBe(true);
 
-    const isInvalid: boolean = scheme.verify(
-      new Uint8Array([9, 9, 9]),
-      signature,
-      hexToBin(publicKey),
-    );
-    expect(isInvalid).toBe(false);
-
-    const isStringValid: boolean = scheme.verify(
-      'test-message',
-      await scheme.sign('test-message', client),
-      hexToBin(publicKey),
-    );
-    expect(isStringValid).toBe(true);
+      transport.clearSentApdus();
+      const shortBytes: Uint8Array = new Uint8Array([1, 2, 3, 4, 5]);
+      const shortSig: Uint8Array = await scheme.sign(
+        shortBytes,
+        client,
+        "m/44'/626'/1'",
+      );
+      expect(transport.sentApdus[0]?.ins).toBe(INS_SIGN_TX);
+      expect(
+        scheme.verify(
+          shortBytes,
+          shortSig,
+          hexToBin(transport.getPublicKey(1)),
+        ),
+      ).toBe(true);
+    } finally {
+      await client.close();
+    }
   });
 });

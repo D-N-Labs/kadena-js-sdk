@@ -10,144 +10,148 @@ import {
 } from '@ledgerhq/device-management-kit';
 import { CLA_KADENA, INS_SIGN_TRANSFER_TX } from '../constants';
 import type { KadenaCommandErrorCode } from '../errors';
-import { serializeBip32Path } from '../path';
+import { resolveKadenaDerivationPath, serializeBip32Path } from '../path';
 import {
   type BuildTransactionResult,
+  type SignTransferTxCommandArgs,
   TransactionType,
+  type TransferTextField,
+  type TransferTxFields,
   type TransferTxParams,
 } from '../types';
 import { concatBuffers, textPayload } from '../utils';
 import { BaseKadenaCommand } from './BaseKadena.command';
 
-export interface SignTransferTxCommandArgs {
-  readonly params?: TransferTxParams;
-  readonly txType?: TransactionType;
-  readonly p1?: number;
-  readonly rawChunkPayload?: Uint8Array;
+export const TRANSFER_TEXT_FIELD_ORDER: readonly TransferTextField[] = [
+  'recipient',
+  'targetChain',
+  'network',
+  'amount',
+  'namespace',
+  'module',
+  'gasPrice',
+  'gasLimit',
+  'creationTime',
+  'chainId',
+  'nonce',
+  'ttl',
+];
+
+function formatDecimalAmount(amount: string | number): string {
+  if (typeof amount === 'number') {
+    return Number.isInteger(amount) ? `${amount}.0` : amount.toString();
+  }
+  return amount.includes('.') ? amount : `${amount}.0`;
 }
 
-export function buildTransferPayload(
+export function toTransferTxFields(
   params: TransferTxParams,
-  txType: number,
-): Uint8Array {
-  const path: string = params.path ?? "m/44'/626'/0'";
-  const pathBuffer: Uint8Array = serializeBip32Path(path);
+  txType: TransactionType = TransactionType.TRANSFER,
+): TransferTxFields {
+  const { path } = resolveKadenaDerivationPath({
+    index: params.index,
+    path: params.path,
+  });
 
-  const recipient: string = params.recipient.startsWith('k:')
-    ? params.recipient.substring(2)
-    : params.recipient;
+  return {
+    path,
+    txType,
+    recipient: params.recipient.startsWith('k:')
+      ? params.recipient.substring(2)
+      : params.recipient,
+    targetChain: (params.targetChain ?? 0).toString(),
+    network: params.network,
+    amount: formatDecimalAmount(params.amount),
+    namespace: params.namespace ?? '',
+    module: params.module ?? '',
+    gasPrice: (params.gasPrice ?? '1.0e-6').toString(),
+    gasLimit: (params.gasLimit ?? '2300').toString(),
+    creationTime: (
+      params.creationTime ?? Math.floor(Date.now() / 1000)
+    ).toString(),
+    chainId: params.chainId.toString(),
+    nonce: params.nonce ?? '',
+    ttl: (params.ttl ?? '600').toString(),
+  };
+}
 
-  const namespace_: string = params.namespace ?? '';
-  const module_: string = params.module ?? '';
-  const amountStr: string =
-    typeof params.amount === 'number'
-      ? Number.isInteger(params.amount)
-        ? `${params.amount}.0`
-        : params.amount.toString()
-      : params.amount.includes('.')
-        ? params.amount
-        : `${params.amount}.0`;
+export function buildTransferPayload(fields: TransferTxFields): Uint8Array {
+  return concatBuffers([
+    serializeBip32Path(fields.path),
+    new Uint8Array([fields.txType]),
+    ...TRANSFER_TEXT_FIELD_ORDER.map((key: TransferTextField): Uint8Array =>
+      textPayload(fields[key]),
+    ),
+  ]);
+}
 
-  const gasPrice: string = (params.gasPrice ?? '1.0e-6').toString();
-  const gasLimit: string = (params.gasLimit ?? '2300').toString();
-  const creationTime: string = (
-    params.creationTime ?? Math.floor(Date.now() / 1000)
-  ).toString();
-  const ttl: string = (params.ttl ?? '600').toString();
-  const nonce: string = params.nonce ?? '';
-  const txTypeByte: Uint8Array = new Uint8Array([txType]);
+export function buildTransferPactCmd(
+  fields: TransferTxFields,
+  pubkey: HexString,
+): string {
+  const {
+    txType,
+    recipient,
+    namespace,
+    module,
+    amount,
+    gasPrice,
+    gasLimit,
+    creationTime,
+    ttl,
+    nonce,
+    network,
+    chainId,
+    targetChain,
+  } = fields;
 
-  const targetChain: number = params.targetChain ?? 0;
+  const fungible: string = namespace === '' ? 'coin' : `${namespace}.${module}`;
+  const sender: string = `k:${pubkey}`;
+  const receiver: string = `k:${recipient}`;
+  const keysetData: string = `{"ks":{"pred":"keys-all","keys":["${recipient}"]}}`;
 
-  const buffers: Uint8Array[] = [
-    pathBuffer,
-    txTypeByte,
-    textPayload(recipient),
-    textPayload(targetChain.toString()),
-    textPayload(params.network),
-    textPayload(amountStr),
-    textPayload(namespace_),
-    textPayload(module_),
-    textPayload(gasPrice),
-    textPayload(gasLimit),
-    textPayload(creationTime),
-    textPayload(params.chainId.toString()),
-    textPayload(nonce),
-    textPayload(ttl),
-  ];
+  let data: string;
+  let code: string;
+  let capability: string;
+  switch (txType) {
+    case TransactionType.TRANSFER:
+      data = '{}';
+      code = `(${fungible}.transfer \\"${sender}\\" \\"${receiver}\\" ${amount})`;
+      capability = `{"args":["${sender}","${receiver}",${amount}],"name":"${fungible}.TRANSFER"}`;
+      break;
+    case TransactionType.TRANSFER_CREATE:
+      data = keysetData;
+      code = `(${fungible}.transfer-create \\"${sender}\\" \\"${receiver}\\" (read-keyset \\"ks\\") ${amount})`;
+      capability = `{"args":["${sender}","${receiver}",${amount}],"name":"${fungible}.TRANSFER"}`;
+      break;
+    default:
+      data = keysetData;
+      code = `(${fungible}.transfer-crosschain \\"${sender}\\" \\"${receiver}\\" (read-keyset \\"ks\\") \\"${targetChain}\\" ${amount})`;
+      capability = `{"args":["${sender}","${receiver}",${amount},"${targetChain}"],"name":"${fungible}.TRANSFER_XCHAIN"}`;
+      break;
+  }
 
-  return concatBuffers(buffers);
+  return (
+    `{"networkId":"${network}"` +
+    `,"payload":{"exec":{"data":${data},"code":"${code}"}}` +
+    `,"signers":[{"pubKey":"${pubkey}","clist":[${capability},{"args":[],"name":"coin.GAS"}]}]` +
+    `,"meta":{"creationTime":${creationTime},"ttl":${ttl},"gasLimit":${gasLimit},"chainId":"${chainId}","gasPrice":${gasPrice},"sender":"${sender}"}` +
+    `,"nonce":"${nonce}"}`
+  );
 }
 
 export function constructPactCommand(
-  params: TransferTxParams,
-  txType: number,
+  fields: TransferTxFields,
   pubkey: HexString,
   signature: HexString,
 ): BuildTransactionResult {
-  const recipient: string = params.recipient.startsWith('k:')
-    ? params.recipient.substring(2)
-    : params.recipient;
-
-  const namespace_: string = params.namespace ?? '';
-  const module_: string = params.module ?? '';
-  const amountStr: string =
-    typeof params.amount === 'number'
-      ? Number.isInteger(params.amount)
-        ? `${params.amount}.0`
-        : params.amount.toString()
-      : params.amount.includes('.')
-        ? params.amount
-        : `${params.amount}.0`;
-
-  const gasPrice: string = (params.gasPrice ?? '1.0e-6').toString();
-  const gasLimit: string = (params.gasLimit ?? '2300').toString();
-  const creationTime: string = (
-    params.creationTime ?? Math.floor(Date.now() / 1000)
-  ).toString();
-  const ttl: string = (params.ttl ?? '600').toString();
-  const nonce: string = params.nonce ?? '';
-
-  let cmd: string = `{"networkId":"${params.network}"`;
-  if (txType === 0) {
-    cmd += ',"payload":{"exec":{"data":{},"code":"';
-    cmd +=
-      namespace_ === ''
-        ? '(coin.transfer'
-        : `(${namespace_}.${module_}.transfer`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" ${amountStr})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amountStr}],"name":"${namespace_ === '' ? 'coin' : `${namespace_}.${module_}`}.TRANSFER"},{"args":[],"name":"coin.GAS"}]}]`;
-  } else if (txType === 1) {
-    cmd += `,"payload":{"exec":{"data":{"ks":{"pred":"keys-all","keys":["${recipient}"]}},"code":"`;
-    cmd +=
-      namespace_ === ''
-        ? '(coin.transfer-create'
-        : `(${namespace_}.${module_}.transfer-create`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" (read-keyset \\"ks\\") ${amountStr})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amountStr}],"name":"${namespace_ === '' ? 'coin' : `${namespace_}.${module_}`}.TRANSFER"},{"args":[],"name":"coin.GAS"}]}]`;
-  } else {
-    const targetChain: number | undefined = params.targetChain;
-
-    if (!targetChain) {
-      throw new Error('targetChain is required');
-    }
-
-    const recipientChainId: string = targetChain.toString();
-    cmd += `,"payload":{"exec":{"data":{"ks":{"pred":"keys-all","keys":["${recipient}"]}},"code":"`;
-    cmd +=
-      namespace_ === ''
-        ? '(coin.transfer-crosschain'
-        : `(${namespace_}.${module_}.transfer-crosschain`;
-    cmd += ` \\"k:${pubkey}\\" \\"k:${recipient}\\" (read-keyset \\"ks\\") \\"${recipientChainId}\\" ${amountStr})"}},"signers":[{"pubKey":"${pubkey}","clist":[{"args":["k:${pubkey}","k:${recipient}",${amountStr},"${recipientChainId}"],"name":"${namespace_ === '' ? 'coin' : `${namespace_}.${module_}`}.TRANSFER_XCHAIN"},{"args":[],"name":"coin.GAS"}]}]`;
-  }
-  cmd += `,"meta":{"creationTime":${creationTime},"ttl":${ttl},"gasLimit":${gasLimit},"chainId":"${params.chainId}","gasPrice":${gasPrice},"sender":"k:${pubkey}"},"nonce":"${nonce}"}`;
-
-  const cmdHash: string = hash(cmd);
-
+  const cmd: string = buildTransferPactCmd(fields, pubkey);
   return {
     pubkey,
     signature,
-    pactPayload: {
+    payload: {
       cmd,
-      hash: cmdHash,
+      hash: hash(cmd),
       sigs: [{ sig: signature }],
     },
   };
@@ -158,26 +162,27 @@ export class SignTransferTxCommand extends BaseKadenaCommand<
   SignTransferTxCommandArgs
 > {
   public readonly name: string = 'SignTransferTxCommand';
+  public readonly payload: Uint8Array;
+  readonly #fields?: TransferTxFields;
+
+  constructor(args: SignTransferTxCommandArgs) {
+    super(args);
+    if (args.params && args.txType !== undefined) {
+      this.#fields = toTransferTxFields(args.params, args.txType);
+    }
+    this.payload =
+      args.rawChunkPayload ??
+      (this.#fields ? buildTransferPayload(this.#fields) : new Uint8Array(0));
+  }
 
   public getApdu(): Apdu {
-    let payload: Uint8Array;
-    if (this.args.rawChunkPayload) {
-      payload = this.args.rawChunkPayload;
-    } else if (this.args.params && this.args.txType !== undefined) {
-      payload = buildTransferPayload(this.args.params, this.args.txType);
-    } else {
-      payload = new Uint8Array(0);
-    }
-
-    const p1: number = this.args.p1 ?? 0x00;
-
     return new ApduBuilder({
       cla: CLA_KADENA,
       ins: INS_SIGN_TRANSFER_TX,
-      p1,
+      p1: this.args.p1 ?? 0x00,
       p2: 0x00,
     })
-      .addBufferToData(payload)
+      .addBufferToData(this.payload)
       .build();
   }
 
@@ -196,12 +201,12 @@ export class SignTransferTxCommand extends BaseKadenaCommand<
     const signature: HexString = binToHex(data.subarray(0, 64));
     const pubkey: HexString = binToHex(data.subarray(64, 96));
 
-    if (!this.args.params || this.args.txType === undefined) {
+    if (!this.#fields) {
       return CommandResultFactory({
         data: {
           pubkey,
           signature,
-          pactPayload: {
+          payload: {
             cmd: '',
             hash: '',
             sigs: [{ sig: signature }],
@@ -210,15 +215,8 @@ export class SignTransferTxCommand extends BaseKadenaCommand<
       });
     }
 
-    const result: BuildTransactionResult = constructPactCommand(
-      this.args.params,
-      this.args.txType,
-      pubkey,
-      signature,
-    );
-
     return CommandResultFactory({
-      data: result,
+      data: constructPactCommand(this.#fields, pubkey, signature),
     });
   }
 }

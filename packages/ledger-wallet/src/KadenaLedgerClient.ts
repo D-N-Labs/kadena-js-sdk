@@ -15,7 +15,6 @@ import {
 } from '@ledgerhq/device-management-kit';
 import { firstValueFrom } from 'rxjs';
 import {
-  buildTransferPayload,
   buildTxPayload,
   GetPublicKeyCommand,
   type GetPublicKeyResult,
@@ -29,10 +28,11 @@ import {
   MAX_APDU_PAYLOAD_SIZE,
 } from './constants';
 import { type KadenaCommandErrorCode, normalizeKadenaError } from './errors';
-import type {
-  BuildTransactionResult,
-  TransferCrossChainTxParams,
-  TransferTxParams,
+import {
+  type BuildTransactionResult,
+  TransactionType,
+  type TransferCrossChainTxParams,
+  type TransferTxParams,
 } from './types';
 import { streamChunkedApdu } from './utils';
 
@@ -63,37 +63,53 @@ export class KadenaLedgerClient implements IHardwareTransport {
     const sessionId: DeviceSessionId = await dmk.connect({
       device: discovered,
     });
+    dmk.disableDeviceSessionRefresher({
+      sessionId,
+      blockerId: 'kadena-ledger-client',
+    });
 
     return new KadenaLedgerClient({ dmk, sessionId });
   }
 
   public async getVersion(): Promise<GetAppAndVersionResponse> {
-    const result: CommandResult<GetAppAndVersionResponse> =
-      await this.#dmk.sendCommand({
-        sessionId: this.#sessionId,
-        command: new GetAppAndVersionCommand(),
-      });
+    try {
+      const result: CommandResult<GetAppAndVersionResponse> =
+        await this.#dmk.sendCommand({
+          sessionId: this.#sessionId,
+          command: new GetAppAndVersionCommand(),
+        });
 
-    if (!isSuccessCommandResult(result)) {
-      throw normalizeKadenaError(result.error);
+      if (!isSuccessCommandResult(result)) {
+        throw normalizeKadenaError(result.error);
+      }
+      return result.data;
+    } catch (err: unknown) {
+      throw normalizeKadenaError(err);
     }
-    return result.data;
   }
 
   public async getPublicKey(
     path: string,
     prompt: boolean = false,
   ): Promise<GetPublicKeyResult> {
-    const result: CommandResult<GetPublicKeyResult, KadenaCommandErrorCode> =
-      await this.#dmk.sendCommand({
-        sessionId: this.#sessionId,
-        command: new GetPublicKeyCommand({ path, prompt }),
-      });
+    const command: GetPublicKeyCommand = new GetPublicKeyCommand({
+      path,
+      prompt,
+    });
+    try {
+      const result: CommandResult<GetPublicKeyResult, KadenaCommandErrorCode> =
+        await this.#dmk.sendCommand({
+          sessionId: this.#sessionId,
+          command,
+        });
 
-    if (!isSuccessCommandResult(result)) {
-      throw result.error;
+      if (!isSuccessCommandResult(result)) {
+        throw normalizeKadenaError(result.error);
+      }
+      return result.data;
+    } catch (err: unknown) {
+      throw normalizeKadenaError(err);
     }
-    return result.data;
   }
 
   public async getAddress(
@@ -132,16 +148,24 @@ export class KadenaLedgerClient implements IHardwareTransport {
       );
     }
 
-    const result: CommandResult<Uint8Array, KadenaCommandErrorCode> =
-      await this.#dmk.sendCommand({
-        sessionId: this.#sessionId,
-        command: new SignHashCommand({ path, hash: hashBytes }),
-      });
+    const command: SignHashCommand = new SignHashCommand({
+      path,
+      hash: hashBytes,
+    });
+    try {
+      const result: CommandResult<Uint8Array, KadenaCommandErrorCode> =
+        await this.#dmk.sendCommand({
+          sessionId: this.#sessionId,
+          command,
+        });
 
-    if (!isSuccessCommandResult(result)) {
-      throw result.error;
+      if (!isSuccessCommandResult(result)) {
+        throw normalizeKadenaError(result.error);
+      }
+      return result.data;
+    } catch (err: unknown) {
+      throw normalizeKadenaError(err);
     }
-    return result.data;
   }
 
   public async signTransaction(
@@ -155,12 +179,18 @@ export class KadenaLedgerClient implements IHardwareTransport {
     path: string,
     tx: Uint8Array | string,
   ): Promise<Uint8Array> {
+    const payload: Uint8Array = buildTxPayload(path, tx);
+    const command: SignTxCommand = new SignTxCommand({
+      path,
+      tx,
+      p1: 0x00,
+      rawChunkPayload: payload,
+    });
     return this.#executeChunkedCommand<Uint8Array>({
       ins: INS_SIGN_TX,
-      payload: buildTxPayload(path, tx),
-      singleChunkCommand: new SignTxCommand({ path, tx, p1: 0x00 }),
-      parseCommand: new SignTxCommand({ path, tx }),
-      getP1: (): number => 0x00,
+      payload,
+      singleChunkCommand: command,
+      parseCommand: command,
     });
   }
 
@@ -171,7 +201,7 @@ export class KadenaLedgerClient implements IHardwareTransport {
       ...params,
       targetChain: 0,
     };
-    return this._signTxInternal(p1, 0);
+    return this._signTxInternal(p1, TransactionType.TRANSFER);
   }
 
   public async signTransferCreateTx(
@@ -181,7 +211,7 @@ export class KadenaLedgerClient implements IHardwareTransport {
       ...params,
       targetChain: 0,
     };
-    return this._signTxInternal(p1, 1);
+    return this._signTxInternal(p1, TransactionType.TRANSFER_CREATE);
   }
 
   public async signTransferCrossChainTx(
@@ -193,7 +223,7 @@ export class KadenaLedgerClient implements IHardwareTransport {
         "Recipient chainId is same as sender's in a cross-chain transfer.",
       );
     }
-    return this._signTxInternal(params, 2);
+    return this._signTxInternal(params, TransactionType.TRANSFER_CROSSCHAIN);
   }
 
   public async close(): Promise<void> {
@@ -209,55 +239,58 @@ export class KadenaLedgerClient implements IHardwareTransport {
     readonly parseCommand: Command<T, unknown, KadenaCommandErrorCode>;
     readonly getP1?: (isLast: boolean) => number;
   }): Promise<T> {
-    if (options.payload.length <= MAX_APDU_PAYLOAD_SIZE) {
+    try {
+      if (options.payload.length <= MAX_APDU_PAYLOAD_SIZE) {
+        const result: CommandResult<T, KadenaCommandErrorCode> =
+          await this.#dmk.sendCommand({
+            sessionId: this.#sessionId,
+            command: options.singleChunkCommand,
+          });
+
+        if (!isSuccessCommandResult(result)) {
+          throw normalizeKadenaError(result.error);
+        }
+        return result.data;
+      }
+
+      const finalResponse: ApduResponse = await streamChunkedApdu(
+        (apdu: Uint8Array): Promise<ApduResponse> =>
+          this.#dmk.sendApdu({
+            sessionId: this.#sessionId,
+            apdu,
+          }),
+        {
+          ins: options.ins,
+          payload: options.payload,
+          getP1: options.getP1,
+        },
+      );
+
       const result: CommandResult<T, KadenaCommandErrorCode> =
-        await this.#dmk.sendCommand({
-          sessionId: this.#sessionId,
-          command: options.singleChunkCommand,
-        });
+        options.parseCommand.parseResponse(finalResponse);
 
       if (!isSuccessCommandResult(result)) {
-        throw result.error;
+        throw normalizeKadenaError(result.error);
       }
       return result.data;
+    } catch (err: unknown) {
+      throw normalizeKadenaError(err);
     }
-
-    const finalResponse: ApduResponse = await streamChunkedApdu(
-      (apdu: Uint8Array): Promise<ApduResponse> =>
-        this.#dmk.sendApdu({
-          sessionId: this.#sessionId,
-          apdu,
-        }),
-      {
-        ins: options.ins,
-        payload: options.payload,
-        getP1: options.getP1,
-      },
-    );
-
-    const result: CommandResult<T, KadenaCommandErrorCode> =
-      options.parseCommand.parseResponse(finalResponse);
-
-    if (!isSuccessCommandResult(result)) {
-      throw result.error;
-    }
-    return result.data;
   }
 
   private async _signTxInternal(
     params: TransferCrossChainTxParams,
-    txType: number,
+    txType: TransactionType,
   ): Promise<BuildTransactionResult> {
+    const command: SignTransferTxCommand = new SignTransferTxCommand({
+      params,
+      txType,
+    });
     return this.#executeChunkedCommand<BuildTransactionResult>({
       ins: INS_SIGN_TRANSFER_TX,
-      payload: buildTransferPayload(params, txType),
-      singleChunkCommand: new SignTransferTxCommand({
-        params,
-        txType,
-        p1: 0x00,
-      }),
-      parseCommand: new SignTransferTxCommand({ params, txType }),
-      getP1: (): number => 0x00,
+      payload: command.payload,
+      singleChunkCommand: command,
+      parseCommand: command,
     });
   }
 }

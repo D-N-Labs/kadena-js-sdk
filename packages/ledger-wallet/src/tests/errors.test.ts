@@ -1,6 +1,10 @@
 import { ApduResponse } from '@ledgerhq/device-management-kit';
 import { describe, expect, test } from 'vitest';
-import { handleKadenaApduError, KadenaCommandError } from '../errors';
+import {
+  handleKadenaApduError,
+  KadenaCommandError,
+  normalizeKadenaError,
+} from '../errors';
 
 describe('KadenaCommandError and Ledger GlobalCommandError handling', (): void => {
   test('direct construction with default and explicit tag', (): void => {
@@ -47,6 +51,16 @@ describe('KadenaCommandError and Ledger GlobalCommandError handling', (): void =
     expect(rejectErr.errorCode).toBe('6985');
     expect(rejectErr.message).toContain('rejected');
 
+    const reject6901Apdu = new ApduResponse({
+      data: new Uint8Array(0),
+      statusCode: new Uint8Array([0x69, 0x01]),
+    });
+    const reject6901Err: KadenaCommandError =
+      handleKadenaApduError(reject6901Apdu);
+    expect(reject6901Err instanceof KadenaCommandError).toBeTruthy();
+    expect(reject6901Err.errorCode).toBe('6901');
+    expect(reject6901Err.message).toContain('rejected');
+
     const lockedApdu = new ApduResponse({
       data: new Uint8Array(0),
       statusCode: new Uint8Array([0x55, 0x15]),
@@ -91,15 +105,50 @@ describe('KadenaCommandError and Ledger GlobalCommandError handling', (): void =
     expect(condErr instanceof KadenaCommandError).toBeTruthy();
   });
 
-  test('handleKadenaApduError falls back to GlobalCommandErrorHandler on unknown status codes', (): void => {
+  test('handleKadenaApduError wraps unknown status codes in KadenaCommandError', (): void => {
     const error: KadenaCommandError = handleKadenaApduError(
       new ApduResponse({
         data: new Uint8Array(0),
         statusCode: new Uint8Array([0xaa, 0xbb]),
       }),
     );
-    expect(error).toBeDefined();
-    expect(error instanceof KadenaCommandError).toBeFalsy();
+    expect(error).toBeInstanceOf(KadenaCommandError);
+    expect(error.errorCode).toBe('5223');
     expect(error._tag).toBeDefined();
+  });
+
+  test('normalizeKadenaError normalizes known and unknown errors into KadenaCommandError instances', (): void => {
+    const existing = new KadenaCommandError({
+      errorCode: '6985',
+      message: 'Existing instance',
+    });
+    expect(normalizeKadenaError(existing)).toBe(existing);
+
+    const known: KadenaCommandError = normalizeKadenaError({
+      errorCode: '6985',
+    });
+    expect(known).toBeInstanceOf(KadenaCommandError);
+    expect(known.errorCode).toBe('6985');
+    expect(known.message).toContain('rejected');
+
+    const unknownCode: KadenaCommandError = normalizeKadenaError({
+      errorCode: '9999',
+      message: 'Device status 9999',
+    });
+    expect(unknownCode).toBeInstanceOf(KadenaCommandError);
+    expect(unknownCode.errorCode).toBe('5223');
+    expect(unknownCode.message).toBe('Device status 9999');
+
+    const genericErr: KadenaCommandError = normalizeKadenaError(
+      new Error('something bad'),
+    );
+    expect(genericErr).toBeInstanceOf(KadenaCommandError);
+    expect(genericErr.errorCode).toBe('5223');
+    expect(genericErr.message).toBe('something bad');
+
+    const nonObjectErr: KadenaCommandError = normalizeKadenaError(null);
+    expect(nonObjectErr).toBeInstanceOf(KadenaCommandError);
+    expect(nonObjectErr.errorCode).toBe('5223');
+    expect(nonObjectErr.message).toBe('Unknown error');
   });
 });

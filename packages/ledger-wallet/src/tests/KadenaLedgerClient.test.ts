@@ -1,286 +1,220 @@
-import type {
-  DiscoveredDevice,
-  GetAppAndVersionResponse,
-  TransportFactory,
-} from '@ledgerhq/device-management-kit';
+import { binToHex, hashBin, verifySig } from '@dn-labs/kadena-utils/crypto';
+import type { GetAppAndVersionResponse } from '@ledgerhq/device-management-kit';
+import { describe, expect, test } from 'vitest';
 import {
-  DeviceManagementKit,
-  DeviceManagementKitBuilder,
-} from '@ledgerhq/device-management-kit';
-import { firstValueFrom } from 'rxjs';
-import { describe, expect, it, test } from 'vitest';
-import type { GetPublicKeyResult } from '../commands';
+  INS_GET_PUBLIC_KEY,
+  INS_GET_VERSION,
+  INS_SIGN_HASH,
+  INS_SIGN_TRANSFER_TX,
+  INS_SIGN_TX,
+  SW_DEVICE_LOCKED,
+  SW_USER_REJECTED,
+} from '../constants';
 import { KadenaCommandError } from '../errors';
 import { KadenaLedgerClient } from '../KadenaLedgerClient';
-import { mockDmkTransportFactory, MockKadenaDevice } from '../mock';
-import type { BuildTransactionResult } from '../types';
+import type { BuildTransactionResult, GetPublicKeyResult } from '../types';
+import {
+  createInMemoryTransport,
+  type InMemoryTransportAdapter,
+} from './fakes';
 
-describe('KadenaLedgerClient', (): void => {
-  async function createTestClient(
-    mockDevice: MockKadenaDevice = new MockKadenaDevice(),
-  ): Promise<KadenaLedgerClient> {
-    const factory: TransportFactory = mockDmkTransportFactory(mockDevice);
-    return KadenaLedgerClient.createWithTransport(factory);
-  }
-
-  describe('initialization and transport connection', (): void => {
-    test('initializes via createWithTransport and queries version', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
-      const version: GetAppAndVersionResponse = await client.getVersion();
-      expect(version).toMatchObject({ name: 'Kadena', version: '1.2.0' });
+describe('KadenaLedgerClient (with InMemoryApduTransport)', (): void => {
+  test('returns version on success, disconnects on close, and normalizes errors', async (): Promise<void> => {
+    const transport: InMemoryTransportAdapter = createInMemoryTransport({
+      appName: 'Kadena',
+      appVersion: '2.0.0',
     });
+    const client: KadenaLedgerClient =
+      await KadenaLedgerClient.createWithTransport(transport);
 
-    it('constructs directly with { dmk, sessionId } and queries version', async (): Promise<void> => {
-      const mockDevice: MockKadenaDevice = new MockKadenaDevice();
-      const dmk: DeviceManagementKit = new DeviceManagementKitBuilder()
-        .addTransport(mockDmkTransportFactory(mockDevice))
-        .build();
+    try {
+      const version: GetAppAndVersionResponse = await client.getVersion();
+      expect(version).toEqual({ name: 'Kadena', version: '2.0.0' });
 
-      const discovered: DiscoveredDevice = await firstValueFrom(
-        dmk.startDiscovering({}),
-      );
-      const sessionId: string = await dmk.connect({ device: discovered });
-
-      const client: KadenaLedgerClient = new KadenaLedgerClient({
-        dmk,
-        sessionId,
+      transport.setInstructionError(INS_GET_VERSION, SW_DEVICE_LOCKED, {
+        once: true,
       });
-      expect(client).toBeInstanceOf(KadenaLedgerClient);
-      const version: GetAppAndVersionResponse = await client.getVersion();
-      expect(version).toMatchObject({ name: 'Kadena', version: '1.2.0' });
-      await expect(client.close()).resolves.toBeUndefined();
-    });
+      let lockedErr: unknown;
+      try {
+        await client.getVersion();
+      } catch (err: unknown) {
+        lockedErr = err;
+      }
+      expect(lockedErr).toBeInstanceOf(KadenaCommandError);
+      expect((lockedErr as KadenaCommandError).errorCode).toBe('5515');
+    } finally {
+      await client.close();
+    }
   });
 
-  describe('public key and address derivation', (): void => {
-    test('retrieves public key and address without prompt and with prompt', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
-      const resultNoPrompt: GetPublicKeyResult = await client.getPublicKey(
-        "m/44'/626'/0'",
-        false,
-      );
-      expect(resultNoPrompt.publicKey).toHaveLength(64);
-      expect(resultNoPrompt.address).toBe(`k:${resultNoPrompt.publicKey}`);
+  test('retrieves public key, address, verifies address, and normalizes errors', async (): Promise<void> => {
+    const transport: InMemoryTransportAdapter = createInMemoryTransport();
+    const client: KadenaLedgerClient =
+      await KadenaLedgerClient.createWithTransport(transport);
 
-      const resultPrompt: GetPublicKeyResult = await client.getPublicKey(
+    try {
+      const expectedPk: string = transport.getPublicKey(0);
+      const result: GetPublicKeyResult =
+        await client.getPublicKey("m/44'/626'/0'");
+      expect(result).toEqual({
+        publicKey: expectedPk,
+        address: `k:${expectedPk}`,
+      });
+
+      const addr: string = await client.getAddress("m/44'/626'/0'");
+      expect(addr).toBe(`k:${expectedPk}`);
+
+      const verified: GetPublicKeyResult =
+        await client.verifyAddress("m/44'/626'/0'");
+      expect(verified).toEqual(result);
+
+      transport.setInstructionError(INS_GET_PUBLIC_KEY, SW_USER_REJECTED, {
+        once: true,
+      });
+      let caughtErr: unknown;
+      try {
+        await client.getPublicKey("m/44'/626'/0'");
+      } catch (err: unknown) {
+        caughtErr = err;
+      }
+      expect(caughtErr).toBeInstanceOf(KadenaCommandError);
+      expect((caughtErr as KadenaCommandError).errorCode).toBe('6985');
+
+      transport.setNextTransportError(new Error('USB disconnect'));
+      let transportErr: unknown;
+      try {
+        await client.getPublicKey("m/44'/626'/0'");
+      } catch (err: unknown) {
+        transportErr = err;
+      }
+      expect(transportErr).toBeInstanceOf(KadenaCommandError);
+      expect((transportErr as KadenaCommandError).errorCode).toBe('5223');
+    } finally {
+      await client.close();
+    }
+  });
+
+  test('signs 32-byte Uint8Array, 64-char hex string, and 32-char UTF-8 string via signHash', async (): Promise<void> => {
+    const transport: InMemoryTransportAdapter = createInMemoryTransport();
+    const client: KadenaLedgerClient =
+      await KadenaLedgerClient.createWithTransport(transport);
+
+    try {
+      const pubKey0: string = transport.getPublicKey(0);
+      const rawHash: Uint8Array = hashBin('client-sign-hash-test');
+      const sig1: Uint8Array = await client.signHash("m/44'/626'/0'", rawHash);
+      expect(verifySig(rawHash, sig1, pubKey0)).toBe(true);
+
+      const sig2: Uint8Array = await client.signHash(
         "m/44'/626'/0'",
+        binToHex(rawHash),
+      );
+      expect(sig2).toEqual(sig1);
+
+      const ascii32 = '12345678901234567890123456789012';
+      const sig3: Uint8Array = await client.signHash("m/44'/626'/0'", ascii32);
+      expect(verifySig(new TextEncoder().encode(ascii32), sig3, pubKey0)).toBe(
         true,
       );
-      expect(resultPrompt.publicKey).toBe(resultNoPrompt.publicKey);
 
-      const address: string = await client.getAddress("m/44'/626'/0'");
-      expect(address).toBe(`k:${resultNoPrompt.publicKey}`);
-    });
-
-    test('verifies address with on-screen prompt', async (): Promise<void> => {
-      const mockDevice: MockKadenaDevice = new MockKadenaDevice();
-      const client: KadenaLedgerClient = await createTestClient(mockDevice);
-      const verified: GetPublicKeyResult =
-        await client.verifyAddress("m/44'/626'/1'");
-      expect(verified.publicKey).toHaveLength(64);
-      expect(verified.address).toBe(`k:${verified.publicKey}`);
-      expect(mockDevice.history.some((h) => h.ins === 0x01)).toBe(true);
-    });
-  });
-
-  describe('hash signing', (): void => {
-    test('signs 32-byte hash with Uint8Array, 64-char hex string, and string payload', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
-      const hash: Uint8Array = new Uint8Array(32).fill(0x5a);
-      const sig1: Uint8Array = await client.signHash("m/44'/626'/0'", hash);
-      expect(sig1).toHaveLength(64);
-
-      const hexHash: string = '5a'.repeat(32);
-      const sig2: Uint8Array = await client.signHash("m/44'/626'/0'", hexHash);
-      expect(sig2).toHaveLength(64);
-
-      const str32: string = '12345678901234567890123456789012';
-      const sig3: Uint8Array = await client.signHash("m/44'/626'/0'", str32);
-      expect(sig3).toHaveLength(64);
-    });
-
-    test('throws error when hash has invalid length', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
       await expect(
         client.signHash("m/44'/626'/0'", new Uint8Array(20)),
       ).rejects.toThrow('Invalid hash length');
-    });
+
+      transport.setInstructionError(INS_SIGN_HASH, SW_USER_REJECTED, {
+        once: true,
+      });
+      await expect(client.signHash("m/44'/626'/0'", rawHash)).rejects.toThrow(
+        KadenaCommandError,
+      );
+    } finally {
+      await client.close();
+    }
   });
 
-  describe('transaction signing', (): void => {
-    test('signs single chunk transaction via signTx and signTransaction', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
-      const tx: string = '(coin.transfer "k:alice" "k:bob" 10.0)';
-      const sig1: Uint8Array = await client.signTx("m/44'/626'/0'", tx);
-      expect(sig1).toHaveLength(64);
+  test('signs single-chunk and multi-chunk raw transactions and structured transfers', async (): Promise<void> => {
+    const transport: InMemoryTransportAdapter = createInMemoryTransport();
+    const client: KadenaLedgerClient =
+      await KadenaLedgerClient.createWithTransport(transport);
 
-      const sig2: Uint8Array = await client.signTransaction(
+    try {
+      const pubKey0: string = transport.getPublicKey(0);
+      const shortTx = '(coin.transfer "k:a" "k:b" 1.0)';
+      const sigShort: Uint8Array = await client.signTransaction(
         "m/44'/626'/0'",
-        tx,
+        shortTx,
       );
-      expect(sig2).toEqual(sig1);
-    });
+      expect(verifySig(hashBin(shortTx), sigShort, pubKey0)).toBe(true);
 
-    test('signs multi-chunk transaction when payload exceeds APDU limit', async (): Promise<void> => {
-      const mockDevice: MockKadenaDevice = new MockKadenaDevice();
-      const client: KadenaLedgerClient = await createTestClient(mockDevice);
-      const longCode: string = `(defun test-module-long-pact-code () "${'A'.repeat(600)}")`;
-      const signature: Uint8Array = await client.signTx(
+      const largeTx: string = 'x'.repeat(500);
+      const sigLarge: Uint8Array = await client.signTx(
         "m/44'/626'/0'",
-        longCode,
+        largeTx,
       );
-      expect(signature).toHaveLength(64);
-
-      const txExchanges = mockDevice.history.filter(
-        (h): boolean => h.ins === 0x03,
-      );
-      expect(txExchanges.length).toBeGreaterThanOrEqual(3);
-      expect(txExchanges.every((h): boolean => h.p1 === 0x00)).toBe(true);
-    });
-  });
-
-  describe('structured transfer signing', (): void => {
-    test('signs structured transfer transaction (single chunk and multi-chunk)', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
+      expect(verifySig(hashBin(largeTx), sigLarge, pubKey0)).toBe(true);
 
       const t1: BuildTransactionResult = await client.signTransferTx({
-        recipient:
-          'k:1111111111111111111111111111111111111111111111111111111111111111',
+        index: 1,
+        recipient: 'k:1111',
         amount: '5.0',
         chainId: 0,
         network: 'mainnet01',
       });
-      expect(t1.signature).toHaveLength(128);
-      expect(t1.pubkey).toHaveLength(64);
-      expect(t1.pactPayload.cmd).toContain('coin.transfer');
+      expect(t1.pubkey).toBe(transport.getPublicKey(1));
 
-      const t2: BuildTransactionResult = await client.signTransferTx({
-        recipient:
-          'k:1111111111111111111111111111111111111111111111111111111111111111',
-        amount: '5.0',
+      const t2: BuildTransactionResult = await client.signTransferCreateTx({
+        recipient: 'k:2222',
+        amount: '10.0',
         chainId: 0,
         network: 'mainnet01',
-        module: 'very-long-module-name-that-causes-chunking-'.repeat(8),
-        namespace: 'custom-long-namespace-'.repeat(5),
       });
-      expect(t2.signature).toHaveLength(128);
-    });
+      expect(t2.pubkey).toBe(pubKey0);
 
-    test('signs structured transfer-create transaction', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
-      const res: BuildTransactionResult = await client.signTransferCreateTx({
-        recipient:
-          'k:2222222222222222222222222222222222222222222222222222222222222222',
-        amount: '12.34',
-        chainId: 1,
+      const t3: BuildTransactionResult = await client.signTransferCrossChainTx({
+        recipient: 'k:3333',
+        amount: '15.0',
+        chainId: 0,
+        targetChain: 1,
         network: 'mainnet01',
       });
+      expect(t3.pubkey).toBe(pubKey0);
 
-      expect(res.signature).toHaveLength(128);
-      expect(res.pactPayload.cmd).toContain('coin.transfer-create');
-    });
-
-    test('signs structured transfer-crosschain transaction', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
-      const res: BuildTransactionResult = await client.signTransferCrossChainTx(
-        {
-          recipient:
-            'k:3333333333333333333333333333333333333333333333333333333333333333',
-          targetChain: 2,
-          amount: '100.0',
-          chainId: 0,
-          network: 'mainnet01',
-        },
-      );
-
-      expect(res.signature).toHaveLength(128);
-      expect(res.pactPayload.cmd).toContain('coin.transfer-crosschain');
-    });
-
-    test('throws when cross-chain transfer recipient chain is identical to sender chain', async (): Promise<void> => {
-      const client: KadenaLedgerClient = await createTestClient();
       await expect(
         client.signTransferCrossChainTx({
-          recipient:
-            'k:3333333333333333333333333333333333333333333333333333333333333333',
-          targetChain: 0,
-          amount: '100.0',
+          recipient: 'k:3333',
+          amount: '15.0',
           chainId: 0,
+          targetChain: 0,
           network: 'mainnet01',
         }),
       ).rejects.toThrow(
         "Recipient chainId is same as sender's in a cross-chain transfer.",
       );
-    });
-  });
 
-  describe('error handling', (): void => {
-    test('handles device locked error appropriately', async (): Promise<void> => {
-      const devLocked: MockKadenaDevice = new MockKadenaDevice();
-      devLocked.simulateDeviceLocked = true;
-      const client: KadenaLedgerClient = await createTestClient(devLocked);
-      await expect(client.getPublicKey("m/44'/626'/0'")).rejects.toThrow(
-        'Ledger device is locked',
+      transport.setInstructionError(INS_SIGN_TX, SW_USER_REJECTED, {
+        once: true,
+      });
+      await expect(client.signTx("m/44'/626'/0'", 'short')).rejects.toThrow(
+        KadenaCommandError,
       );
-    });
 
-    test('handles user rejection error appropriately', async (): Promise<void> => {
-      const devReject: MockKadenaDevice = new MockKadenaDevice();
-      devReject.simulateUserRejection = true;
-      const client: KadenaLedgerClient = await createTestClient(devReject);
-      await expect(
-        client.signHash("m/44'/626'/0'", new Uint8Array(32)),
-      ).rejects.toThrow('User rejected the request');
-    });
-
-    test('handles version and signing failures gracefully', async (): Promise<void> => {
-      const devClosed: MockKadenaDevice = new MockKadenaDevice();
-      devClosed.simulateAppNotOpen = true;
-      const client: KadenaLedgerClient = await createTestClient(devClosed);
-
+      transport.setInstructionError(INS_SIGN_TRANSFER_TX, 0x6f99, {
+        once: true,
+      });
+      let unknownSwErr: unknown;
       try {
-        await client.getVersion();
-        expect.unreachable('Should have thrown');
-      } catch (err: unknown) {
-        expect(err instanceof KadenaCommandError).toBeTruthy();
-        if (err instanceof KadenaCommandError) {
-          expect(err.message).toBe(
-            'Kadena app is not open on the Ledger device.',
-          );
-        }
-      }
-
-      await expect(client.signTx("m/44'/626'/0'", 'tx')).rejects.toThrow();
-      await expect(
-        client.signTransferTx({
-          recipient: 'k:addr',
+        await client.signTransferTx({
+          recipient: 'k:1111',
           amount: 1,
           chainId: 0,
-          network: 'n',
-        }),
-      ).rejects.toThrow();
-    });
-
-    test('handles device locked in getVersion as KadenaCommandError', async (): Promise<void> => {
-      const devLocked: MockKadenaDevice = new MockKadenaDevice();
-      devLocked.simulateDeviceLocked = true;
-      const client: KadenaLedgerClient = await createTestClient(devLocked);
-
-      try {
-        await client.getVersion();
-        expect.unreachable('Should have thrown');
+          network: 'mainnet01',
+        });
       } catch (err: unknown) {
-        expect(err instanceof KadenaCommandError).toBe(true);
-        expect(String(err)).toBe(
-          'Ledger device is locked. Please unlock it with your PIN.',
-        );
-        if (err instanceof KadenaCommandError) {
-          expect(err.errorCode).toBe('5515');
-          expect(err.message).toBe(
-            'Ledger device is locked. Please unlock it with your PIN.',
-          );
-        }
+        unknownSwErr = err;
       }
-    });
+      expect(unknownSwErr).toBeInstanceOf(KadenaCommandError);
+    } finally {
+      await client.close();
+    }
   });
 });

@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   GetPublicKeyCommand,
-  GetPublicKeyResult,
+  type GetPublicKeyResult,
   SignHashCommand,
   SignTransferTxCommand,
   SignTxCommand,
@@ -202,7 +202,7 @@ describe('Kadena DMK Custom Commands', (): void => {
     });
 
     it('throws error if hash length is not 32 bytes', (): void => {
-      expect(() => {
+      expect((): void => {
         new SignHashCommand({
           path: "m/44'/626'/0'",
           hash: new Uint8Array(20),
@@ -360,7 +360,7 @@ describe('Kadena DMK Custom Commands', (): void => {
       if (!isSuccessCommandResult(result)) {
         throw new Error('expected a success result');
       }
-      return result.data.pactPayload.cmd;
+      return result.data.payload.cmd;
     };
 
     const makeTransferCmd = (): SignTransferTxCommand =>

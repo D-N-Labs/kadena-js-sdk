@@ -2,5 +2,8 @@ packages:
   - 'packages/*'
   - 'tooling/*'
 allowBuilds:
+  cpu-features: false
   esbuild: false
+  protobufjs: false
+  ssh2: false
   vue-demi: false
