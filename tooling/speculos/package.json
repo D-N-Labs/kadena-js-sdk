@@ -47,10 +47,10 @@
     "@dn-labs-dev/vitest-config": "workspace:*",
     "@playwright/test": "1.64.1",
     "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "5.1.0",
     "oxlint": "1.89.0",
     "tsdown": "0.23.4",
-    "vitest": "5.0.5"
+    "vitest": "5.1.0"
   },
   "peerDependencies": {
     "@playwright/test": "1.64.1"
