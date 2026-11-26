@@ -21,7 +21,7 @@ export default defineConfig([
     },
     tsconfig: './tsconfig.app.json',
     format: ['esm', 'cjs'],
-    dts: false,
+    dts: true,
     clean: true,
     deps: {
       neverBundle: true,

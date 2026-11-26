@@ -1,10 +1,17 @@
 {
-  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.node.json",
-  "include": ["src/tests/**/*", "**/*.test.ts", "**/*.spec.ts"],
+  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.base.json",
+  "include": [
+    "src/**/tests/**/*",
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "*.config.ts"
+  ],
+  "exclude": ["dist", "node_modules"],
   "compilerOptions": {
-    "rootDir": "./src",
-    "types": ["node", "vitest/globals"],
-    "declaration": true,
-    "declarationDir": "dist"
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "rootDir": ".",
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   }
 }

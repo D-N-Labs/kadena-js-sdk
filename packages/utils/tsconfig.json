@@ -1,5 +1,11 @@
 {
-  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.lib.json",
-  "include": ["src"],
-  "exclude": ["dist", "**/tests/**"]
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
 }

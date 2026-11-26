@@ -18,7 +18,7 @@
       "require": "./dist/react.cjs"
     },
     "./vue": {
-      "types": "./src/vue/index.ts",
+      "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs",
       "require": "./dist/vue.cjs"
     },

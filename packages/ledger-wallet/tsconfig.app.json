@@ -1,7 +1,7 @@
 {
   "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.lib.json",
   "include": ["src/**/*"],
-  "exclude": ["src/tests/**/*", "**/*.test.ts", "**/*.spec.ts", "dist"],
+  "exclude": ["src/**/tests/**/*", "**/*.test.ts", "**/*.spec.ts", "dist"],
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "rootDir": "./src",
