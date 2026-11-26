@@ -7,6 +7,7 @@ export default defineConfig([
       bip39: './src/bip39/index.ts',
       keystore: './src/keystore/index.ts',
     },
+    tsconfig: './tsconfig.app.json',
     format: ['esm', 'cjs'],
     dts: true,
     clean: true,

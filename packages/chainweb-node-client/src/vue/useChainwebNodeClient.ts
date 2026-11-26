@@ -1,4 +1,10 @@
-import { useMutation, useQuery, UseQueryReturnType } from '@tanstack/vue-query';
+import {
+  type DefaultError,
+  useMutation,
+  useQuery,
+  type UseMutationReturnType,
+  type UseQueryReturnType,
+} from '@tanstack/vue-query';
 import { computed, type MaybeRefOrGetter, toValue } from 'vue';
 import type {
   Cut,
@@ -9,6 +15,8 @@ import type {
   NodeInfo,
   Options,
   Page,
+  PostMakeBackupData,
+  PostMakeBackupResponse,
 } from '../../.generated';
 import {
   getChainByChainHeaderOptions,
@@ -70,7 +78,11 @@ export function useChainHeader(
 /**
  * Mutation to trigger node backup
  */
-// oxlint-disable-next-line typescript/explicit-function-return-type
-export function useMakeBackup() {
+export function useMakeBackup(): UseMutationReturnType<
+  PostMakeBackupResponse,
+  DefaultError,
+  Options<PostMakeBackupData>,
+  unknown
+> {
   return useMutation(postMakeBackupMutation());
 }

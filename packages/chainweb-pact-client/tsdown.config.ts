@@ -7,6 +7,7 @@ export default defineConfig([
       react: './src/react/index.ts',
       types: './.generated/types.gen.ts',
     },
+    tsconfig: './tsconfig.app.json',
     format: ['esm', 'cjs'],
     dts: true,
     clean: true,
@@ -18,6 +19,7 @@ export default defineConfig([
     entry: {
       vue: './src/vue/index.ts',
     },
+    tsconfig: './tsconfig.app.json',
     format: ['esm', 'cjs'],
     dts: true,
     clean: true,

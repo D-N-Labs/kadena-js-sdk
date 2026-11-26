@@ -3,9 +3,8 @@
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "declaration": true,
-    "declarationDir": "dist",
-    "isolatedDeclarations": true
+    "declarationDir": "dist"
   },
-  "include": [".generated"],
+  "include": [".generated/**/*.ts", "src/**/*.ts"],
   "exclude": ["dist", "**/tests/**"]
 }

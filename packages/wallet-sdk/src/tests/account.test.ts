@@ -20,7 +20,7 @@ import {
 import {
   CoinType,
   type IHardwareAccount,
-  IHardwareTransport,
+  type IHardwareTransport,
   type IHardwareWalletScheme,
   type IHdAccount,
   type IHDWalletScheme,
@@ -29,7 +29,7 @@ import {
   type IScheme,
   type ISignable,
   type IWatchAccount,
-  SignerFn,
+  type SignerFn,
 } from '../types';
 
 const dummyPublicKey: HexString = toHex(

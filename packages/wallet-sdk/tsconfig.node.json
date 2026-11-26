@@ -1,7 +1,10 @@
 {
-  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.node.json",
+  "extends": "./node_modules/@dn-labs-dev/typescript-config/tsconfig.base.json",
+  "include": ["src/**/tests/**/*", "**/*.test.ts", "**/*.spec.ts"],
+  "exclude": ["dist", "node_modules"],
   "compilerOptions": {
-    "declaration": true,
-    "declarationDir": "dist"
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "rootDir": ".",
+    "noEmit": true
   }
 }

@@ -24,7 +24,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "dev": "tsdown --watch",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",

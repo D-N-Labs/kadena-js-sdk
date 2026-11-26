@@ -1,4 +1,4 @@
-import { Base64Url } from '@dn-labs/kadena-types/encoding';
+import type { Base64Url } from '@dn-labs/kadena-types/encoding';
 import { expect, test } from 'vitest';
 import { base64UrlEncodeArr } from '../base64url';
 

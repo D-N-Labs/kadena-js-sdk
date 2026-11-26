@@ -1,7 +1,7 @@
-import { HexString } from '@dn-labs/kadena-types/encoding';
+import type { HexString } from '@dn-labs/kadena-types/encoding';
 import {
   SignatureAlgorithm,
-  SignatureWithHash,
+  type SignatureWithHash,
   type IKeyPair,
 } from '@dn-labs/kadena-types/signing';
 import {

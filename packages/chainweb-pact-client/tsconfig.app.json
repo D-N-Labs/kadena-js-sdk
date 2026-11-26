@@ -6,6 +6,6 @@
     "declarationDir": "dist",
     "isolatedDeclarations": true
   },
-  "include": [".generated"],
+  "include": [".generated/**/*.ts", "src/**/*.ts"],
   "exclude": ["dist", "**/tests/**"]
 }

@@ -18,7 +18,7 @@ import {
   type IHdAccount,
   type IWatchAccount,
   KADENA_ADDRESS_PREFIX,
-  SignerFn,
+  type SignerFn,
   WatchAccount,
 } from '@dn-labs/wallet-sdk';
 import { describe, expect, test } from 'vitest';

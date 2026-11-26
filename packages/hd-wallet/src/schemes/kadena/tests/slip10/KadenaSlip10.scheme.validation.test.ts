@@ -1,4 +1,4 @@
-import { HexString } from '@dn-labs/kadena-types/encoding';
+import type { HexString } from '@dn-labs/kadena-types/encoding';
 import type { IKeyPair } from '@dn-labs/kadena-types/signing';
 import { binToHex, hexToBin, toHex } from '@dn-labs/kadena-utils/crypto';
 import type { IAccount } from '@dn-labs/wallet-sdk';

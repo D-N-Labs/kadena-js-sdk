@@ -1,5 +1,5 @@
 import {
-  SignatureWithHash,
+  type SignatureWithHash,
   type IKeyPair,
 } from '@dn-labs/kadena-types/signing';
 import { expect, test } from 'vitest';

@@ -30,7 +30,7 @@
   },
   "scripts": {
     "build": "openapi-ts && tsdown",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "dev": "openapi-ts && tsdown --watch",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",

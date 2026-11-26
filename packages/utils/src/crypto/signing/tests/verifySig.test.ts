@@ -1,4 +1,4 @@
-import { ISignedSignatureWithHash } from '@dn-labs/kadena-types/signing';
+import type { ISignedSignatureWithHash } from '@dn-labs/kadena-types/signing';
 import { describe, expect, test } from 'vitest';
 import { base64UrlDecodeArr, hexToBin } from '../../encoding';
 import { verifySig } from '../verifySig';

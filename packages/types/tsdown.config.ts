@@ -6,6 +6,7 @@ export default defineConfig([
       encoding: './src/encoding/index.ts',
       signing: './src/signing/index.ts',
     },
+    tsconfig: './tsconfig.app.json',
     format: ['esm', 'cjs'],
     dts: true,
     clean: true,
