@@ -27,7 +27,7 @@ jobs:
   speculos-e2e-next:
     name: Speculos E2E Next (${{ matrix.device }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 6
     permissions:
       contents: read
       packages: read
@@ -79,7 +79,7 @@ jobs:
   speculos-e2e-legacy:
     name: Speculos E2E Legacy (${{ matrix.device }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 3
     permissions:
       contents: read
       packages: read
