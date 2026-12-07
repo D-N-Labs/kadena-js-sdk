@@ -3,7 +3,6 @@ packages:
   - 'tooling/*'
 catalog:
   '@hey-api/openapi-ts': 0.99.0
-  '@ledgerhq/device-management-kit': 1.11.0
   '@playwright/test': 1.64.1
   '@types/node': 26.6.6
   '@vitest/coverage-v8': 5.1.0
