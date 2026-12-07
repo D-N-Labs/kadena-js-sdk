@@ -1,7 +1,9 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["config:best-practices", "mergeConfidence:all-badges"],
-  dependencyDashboard: false,
+  dependencyDashboard: {
+    enabled: false,
+  },
   semanticCommits: "enabled",
   prHourlyLimit: 0,
   prConcurrentLimit: 0,
@@ -42,6 +44,6 @@
       description: "Group scure packages together",
       groupName: "scure",
       matchPackageNames: ["/^@scure//"],
-    }
+    },
   ],
 }
