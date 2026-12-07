@@ -1,21 +1,16 @@
 name: Ledger Speculos E2E
 
 on:
-  push:
+  pull_request:
     branches: [main]
-    paths: &trigger_paths
+    paths:
       - 'packages/ledger-wallet/**'
       - 'packages/wallet-sdk/**'
       - 'packages/types/**'
       - 'packages/utils/**'
-      - 'tooling/**'
-      - 'turbo.json'
-      - 'pnpm-lock.yaml'
+      - 'tooling/speculos/**'
       - '.github/workflows/ledger-e2e.yml'
       - '.github/actions/setup/**'
-  pull_request:
-    branches: [main]
-    paths: *trigger_paths
   workflow_dispatch:
 
 concurrency:
