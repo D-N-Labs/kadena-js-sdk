@@ -330,8 +330,8 @@ importers:
         specifier: 1.11.0
         version: 1.11.0(rxjs@7.8.2)
       '@ledgerhq/device-transport-kit-web-hid':
-        specifier: 1.2.4
-        version: 1.2.4(@ledgerhq/device-management-kit@1.11.0(rxjs@7.8.2))(rxjs@7.8.2)
+        specifier: 1.2.5
+        version: 1.2.5(@ledgerhq/device-management-kit@1.11.0(rxjs@7.8.2))(rxjs@7.8.2)
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -631,10 +631,10 @@ packages:
       '@ledgerhq/device-management-kit': ^1.11.0
       rxjs: 7.8.2
 
-  '@ledgerhq/device-transport-kit-web-hid@1.2.4':
-    resolution: {integrity: sha512-VMwkZ6QTUJpj4fS45ihnqdcNrJFDI58kg/KGKCDVhsknSZAe52R0JoH9yRqryemjL0eeo11Yj2KifXM8dNpsDA==}
+  '@ledgerhq/device-transport-kit-web-hid@1.2.5':
+    resolution: {integrity: sha512-X4Zke/hV7jptSttrYcVNmS4f7KYH7zYpLooD+zRh3MnbQEWbyoKKPrtpH0++m6Y3eh54nbeRvQ7de3OL0gmCmQ==}
     peerDependencies:
-      '@ledgerhq/device-management-kit': ^1.7.0
+      '@ledgerhq/device-management-kit': ^1.14.0
       rxjs: 7.8.2
 
   '@lukeed/ms@2.0.2':
@@ -2506,7 +2506,7 @@ snapshots:
       purify-ts: 2.1.0
       rxjs: 7.8.2
 
-  '@ledgerhq/device-transport-kit-web-hid@1.2.4(@ledgerhq/device-management-kit@1.11.0(rxjs@7.8.2))(rxjs@7.8.2)':
+  '@ledgerhq/device-transport-kit-web-hid@1.2.5(@ledgerhq/device-management-kit@1.11.0(rxjs@7.8.2))(rxjs@7.8.2)':
     dependencies:
       '@ledgerhq/device-management-kit': 1.11.0(rxjs@7.8.2)
       '@sentry/minimal': 6.19.7
